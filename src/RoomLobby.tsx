@@ -218,6 +218,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       setDrawResults(null);
       setDrawPhase(message.artistId === peerRef.current?.id ? "artist" : "waiting");
       setDrawTimeLeft(30);
+      setDrawHasInk(false);
     }
     if (message.type === "draw-image") {
       setDrawImage(message.image);
@@ -314,6 +315,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     setDrawResults(null);
     setDrawPhase(artist.id === peerRef.current?.id ? "artist" : "waiting");
     setDrawTimeLeft(30);
+    setDrawHasInk(false);
     connectionsRef.current.forEach((connection) => {
       if (connection.open) connection.send({ type: "draw-start", artistId: artist.id, artistName: artist.name, word: connection.peer === artist.id ? word : "", options });
     });
