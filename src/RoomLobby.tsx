@@ -24,7 +24,7 @@ type Props = {
   onLeaderboard: (players: RoomPlayer[]) => void;
 };
 
-export default function RoomLobby({ open, nickname, onClose, makeRound, onStart, gameResult }: Props) {
+export default function RoomLobby({ open, nickname, onClose, makeRound, onStart, gameResult, onLeaderboard }: Props) {
   const peerRef = useRef<Peer | null>(null);
   const connectionsRef = useRef<Map<string, DataConnection>>(new Map());
   const sentResultRef = useRef<string>("");
@@ -42,12 +42,7 @@ export default function RoomLobby({ open, nickname, onClose, makeRound, onStart,
     });
   }
 
-  function updateRoster(next: Player[]) {
-    setPlayers(next);
-    broadcast({ type: "roster", players: next });
-  }
-
-  function cleanRoom() {
+    function cleanRoom() {
     connectionsRef.current.forEach((connection) => connection.close());
     connectionsRef.current.clear();
     peerRef.current?.destroy();
