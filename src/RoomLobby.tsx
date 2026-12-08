@@ -298,7 +298,9 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     setDrawResults(null);
     setDrawPhase(artist.id === peerRef.current?.id ? "artist" : "waiting");
     setDrawTimeLeft(30);
-    broadcast({ type: "draw-start", artistId: artist.id, artistName: artist.name, word, options });
+    connectionsRef.current.forEach((connection) => {
+      if (connection.open) connection.send({ type: "draw-start", artistId: artist.id, artistName: artist.name, word: connection.peer === artist.id ? word : "", options });
+    });
   }
 
   function canvasPoint(event: ReactPointerEvent<HTMLCanvasElement>) {
