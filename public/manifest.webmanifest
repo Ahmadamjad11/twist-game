@@ -1,0 +1,21 @@
+{
+  "name": "TWIST — كل جولة مفاجأة",
+  "short_name": "TWIST",
+  "description": "لعبة تحديات عربية سريعة وممتعة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/twist-game/",
+  "scope": "/twist-game/",
+  "display": "standalone",
+  "background_color": "#10152f",
+  "theme_color": "#10152f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/twist-game/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
