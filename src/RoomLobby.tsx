@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Peer, { type DataConnection } from "peerjs";
 import type { Challenge, TwistRule } from "./App";
 
-type RoomStartPayload = { challenges: Challenge[]; twistRule: TwistRule; twistRound: number };
+export type RoomStartPayload = { challenges: Challenge[]; twistRule: TwistRule; twistRound: number };
 export type RoomPlayer = { id: string; name: string; score?: number; correct?: number; finished?: boolean };
 type Player = RoomPlayer;
 type Message =
