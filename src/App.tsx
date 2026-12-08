@@ -15,7 +15,7 @@ const challenges: Challenge[] = [
   { category: "منطق", title: "فكّر فيها", prompt: "معك 3 تفاحات، أخذتَ منها 2. كم تفاحة أصبحت معك؟", options: ["1", "2", "3", "5"], answer: 1, seconds: 15, note: "أخذت تفاحتين، إذن معك تفاحتان." },
   { category: "ملاحظة", title: "عين الصقر", prompt: "أي رمز مختلف عن البقية؟", options: ["🔵", "🔵", "🟣", "🔵"], answer: 2, seconds: 12, note: "الدائرة البنفسجية هي المختلفة." },
   { category: "جغرافيا", title: "وين موقعها؟", prompt: "في أي قارة تقع دولة البرازيل؟", options: ["آسيا", "أفريقيا", "أوروبا", "أمريكا الجنوبية"], answer: 3, seconds: 15, note: "البرازيل أكبر دولة في أمريكا الجنوبية." },
-  { category: "حساب", title: "بدون آلة حاسبة", prompt: "كم يساوي 12 ×  केला؟".replace(" केला", "3"), options: [" treinta".replace(" treinta", "30"), "36", "32", "42"], answer: 1, seconds: 12, note: "12 × 3 = 36." },
+  { category: "حساب", title: "بدون آلة حاسبة", prompt: "كم يساوي 12 × 3؟", options: ["30", "36", "32", "42"], answer: 1, seconds: 12, note: "12 × 3 = 36." },
   { category: "ذاكرة", title: "ركّز شوي", prompt: "أي كلمة كانت ضمن القائمة؟ قمر – باب – بحر – مفتاح", options: ["شمس", "مفتاح", "جبل", "كتاب"], answer: 1, seconds: 15, note: "الكلمة الموجودة هي مفتاح." },
   { category: "معلومات عامة", title: "معلومة على السريع", prompt: "كم عدد أضلاع الشكل السداسي؟", options: ["5", "6", "7", "8"], answer: 1, seconds: 12, note: "السداسي له ستة أضلاع." },
   { category: "ألغاز", title: "لغز صغير", prompt: "شيء كلما أخذت منه كبر، ما هو؟", options: ["العمر", "الحفرة", "الظل", "الصوت"], answer: 1, seconds: 18, note: "كلما أخذت من الحفرة تراباً أصبحت أكبر." },
@@ -48,6 +48,7 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== "game" || remaining !== 0 || answered) return;
+    setResults((items) => [...items, { correct: false, points: 0, choice: -1 }]);
     setSelected(-1);
   }, [screen, remaining, answered]);
 
