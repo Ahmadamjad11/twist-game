@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import RoomLobby, { type RoomPlayer, type RoomStartPayload } from "./RoomLobby";
+import ChallengeStudio from "./ChallengeStudio";
 
 export type Challenge = {
   category: string;
@@ -64,8 +65,19 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
+function loadApprovedChallenges(): Challenge[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem("twist-approved-challenges") || "[]");
+    return Array.isArray(saved) ? saved.filter((item) => item && typeof item.title === "string" && Array.isArray(item.options) && item.options.length === 4 && Number.isInteger(item.answer) && item.answer >= 0 && item.answer < 4) as Challenge[] : [];
+  } catch {
+    return [];
+  }
+}
+
 function createRound(): Challenge[] {
-  const pool = shuffle(challengeBank);
+  const custom = loadApprovedChallenges();
+  const unique = [...challengeBank, ...custom].filter((item, index, items) => items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
+  const pool = shuffle(unique);
   const picked: Challenge[] = [];
   while (picked.length < 10 && pool.length > 0) {
     const previousCategory = picked[picked.length - 1]?.category;
@@ -87,7 +99,7 @@ function createRound(): Challenge[] {
 
 export default function App() {
   const [nickname, setNickname] = useState("");
-  const [screen, setScreen] = useState<"home" | "game" | "results" | "rooms">("home");
+  const [screen, setScreen] = useState<"home" | "game" | "results" | "rooms" | "studio">("home");
   const [roomResult, setRoomResult] = useState<{ score: number; correct: number } | null>(null);
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
   const [roundChallenges, setRoundChallenges] = useState<Challenge[]>(() => createRound());
@@ -325,11 +337,14 @@ export default function App() {
           <input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="اكتب اسمك المستعار" maxLength={18} />
           <button onClick={() => startGame()}>ابدأ اللعب الفردي <span>←</span></button>
           <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}>العب مع أصحابك 👥</button>
+          <button className="home-studio-button" onClick={() => setScreen("studio")}>صمّم تحديك ✍️</button>
           <div className="panel-foot">🎯 10 تحديات عشوائية · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
           {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
         </div>
         <div className="challenge-types"><span>🧠 معلومات</span><span>⚡ سرعة</span><span>👀 ملاحظة</span><span>🧩 ألغاز</span><span>🌍 جغرافيا</span></div>
       </section>}
+
+      {screen === "studio" && <ChallengeStudio onClose={() => setScreen("home")} />}
 
       {screen === "game" && <section className="game-wrap">
         <div className="game-heading"><span>أهلاً {nickname.trim() || "يا بطل"} 👋</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
