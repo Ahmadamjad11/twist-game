@@ -10,14 +10,21 @@ export type Challenge = {
   answer: number;
   seconds: number;
   note: string;
-  kind?: "reaction" | "memory" | "drawing";
+  kind?: "reaction" | "memory" | "drawing" | "typing" | "sorting" | "estimation" | "tap-count";
   memorySequence?: string[];
+  targetNumber?: number;
+  minValue?: number;
+  maxValue?: number;
 };
 
 const challengeBank: Challenge[] = [
   { category: "إبداع", title: "ارسمها بسرعة!", prompt: "ارسم الشيء المطلوب بدون ما تكتب اسمه أو حروف تدل عليه.", options: [], answer: 0, seconds: 30, note: "النقاط على إكمال الرسم؛ التقييم الفني الحقيقي رح يكون في اللعب الجماعي.", kind: "drawing" },
   { category: "رد فعل", title: "لا ترمش!", prompt: "استنى الإشارة واضغط بأسرع ما يمكن.", options: [], answer: 0, seconds: 15, note: "كل ما كانت استجابتك أسرع، نقاطك أعلى.", kind: "reaction" },
   { category: "ذاكرة", title: "رتّبها من ذاكرتك", prompt: "احفظ الرموز بالترتيب، وبعدها أعد ترتيبها كما ظهرت.", options: ["🍋", "🚀", "🐼", "🎈"], answer: 0, seconds: 20, note: "الذاكرة القوية تلتقط الترتيب، مش الرموز بس.", kind: "memory", memorySequence: ["🍋", "🚀", "🐼", "🎈"] },
+  { category: "سرعة", title: "اضغط بلا توقف!", prompt: "اضغط الزر بأسرع ما تقدر قبل انتهاء الوقت. كل ضغطة بتزيد نقاطك!", options: [], answer: 0, seconds: 10, note: "كل ضغطة صحيحة تحتسب 10 نقاط، بحد أقصى 140.", kind: "tap-count" },
+  { category: "ترتيب", title: "رتّب من الأصغر للأكبر", prompt: "رتّب الكواكب حسب بعدها عن الشمس، من الأقرب إلى الأبعد.", options: ["الأرض", "عطارد", "المريخ", "الزهرة"], answer: 0, seconds: 20, note: "الترتيب: عطارد، الزهرة، الأرض، المريخ.", kind: "sorting", memorySequence: ["عطارد", "الزهرة", "الأرض", "المريخ"] },
+  { category: "تقدير", title: "قريب ولا بعيد؟", prompt: "قدّر عدد أيام السنة الكبيسة باستخدام شريط الأرقام.", options: [], answer: 0, seconds: 15, note: "السنة الكبيسة فيها 366 يوماً.", kind: "estimation", targetNumber: 366, minValue: 300, maxValue: 400 },
+  { category: "كتابة", title: "جاوب من راسك", prompt: "اكتب ناتج 17 × 6 بدون خيارات وبدون آلة حاسبة.", options: ["102"], answer: 0, seconds: 15, note: "17 × 6 = 102.", kind: "typing" },
   { category: "معلومات عامة", title: "تسخين سريع", prompt: "أي كوكب يُعرف بالكوكب الأحمر؟", options: ["الزهرة", "المريخ", "زحل", "عطارد"], answer: 1, seconds: 15, note: "المريخ يبدو أحمر بسبب أكاسيد الحديد على سطحه." },
   { category: "منطق", title: "فكّر فيها", prompt: "معك 3 تفاحات، أخذتَ منها 2. كم تفاحة أصبحت معك؟", options: ["1", "2", "3", "5"], answer: 1, seconds: 15, note: "أخذت تفاحتين، إذن معك تفاحتان." },
   { category: "ملاحظة", title: "عين الصقر", prompt: "أي رمز مختلف عن البقية؟", options: ["🔵", "🔵", "🟣", "🔵"], answer: 2, seconds: 12, note: "الدائرة البنفسجية هي المختلفة." },
@@ -108,7 +115,9 @@ function createRound(): Challenge[] {
     if (chosen.kind === "memory") {
       const sequence = shuffle(chosen.memorySequence ?? chosen.options);
       picked.push({ ...chosen, memorySequence: sequence, options: shuffle(sequence), answer: 0 });
-    } else if (chosen.kind === "drawing") {
+    } else if (chosen.kind === "sorting") {
+      picked.push({ ...chosen, options: shuffle(chosen.options), answer: 0 });
+    } else if (chosen.kind === "drawing" || chosen.kind === "tap-count" || chosen.kind === "estimation") {
       picked.push({ ...chosen, options: [], answer: 0 });
     } else {
       const options = shuffle(chosen.options);
@@ -135,6 +144,9 @@ export default function App() {
   const [reactionStartedAt, setReactionStartedAt] = useState(0);
   const [memoryVisible, setMemoryVisible] = useState(true);
   const [memoryOrder, setMemoryOrder] = useState<string[]>([]);
+  const [typedAnswer, setTypedAnswer] = useState("");
+  const [estimateValue, setEstimateValue] = useState(350);
+  const [tapCount, setTapCount] = useState(0);
   const drawingCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingActiveRef = useRef(false);
   const lastDrawingPointRef = useRef<{ x: number; y: number } | null>(null);
@@ -151,6 +163,10 @@ export default function App() {
   const isReaction = current?.kind === "reaction";
   const isMemory = current?.kind === "memory";
   const isDrawing = current?.kind === "drawing";
+  const isTyping = current?.kind === "typing";
+  const isSorting = current?.kind === "sorting";
+  const isEstimation = current?.kind === "estimation";
+  const isTapCount = current?.kind === "tap-count";
   const isTwistChallenge = round === twistRound && twistRule !== null;
   const isUntimed = isTwistChallenge && twistRule?.type === "no-timer";
   const firstOptionLocked = isTwistChallenge && twistRule?.type === "ban-first";
@@ -165,9 +181,15 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== "game" || remaining !== 0 || answered || isUntimed || isReaction) return;
+    if (isTapCount) {
+      const points = Math.min(140, tapCount * 10);
+      setResults((items) => [...items, { correct: tapCount > 0, points, choice: tapCount, challenge: current, detail: `عدد ضغطاتك: ${tapCount} · حصلت على ${points} نقطة.` }]);
+      setSelected(tapCount > 0 ? tapCount : -1);
+      return;
+    }
     setResults((items) => [...items, { correct: false, points: 0, choice: -1, challenge: current }]);
     setSelected(-1);
-  }, [screen, remaining, answered, current, isUntimed, isReaction]);
+  }, [screen, remaining, answered, current, isUntimed, isReaction, isTapCount, tapCount]);
 
   useEffect(() => {
     if (screen !== "game" || !isMemory || answered) return;
@@ -241,6 +263,9 @@ export default function App() {
     setReactionStartedAt(0);
     setMemoryVisible(true);
     setMemoryOrder([]);
+    setTypedAnswer("");
+    setEstimateValue(nextChallenges[0].minValue ?? 350);
+    setTapCount(0);
     setDrawingStrokes(0);
     setRemaining(nextChallenges[0].seconds);
     setTwistRule(generated.twistRule);
@@ -250,7 +275,7 @@ export default function App() {
   }
 
   function chooseOption(index: number) {
-    if (isReaction || answered || remaining === 0 || (firstOptionLocked && index === 0)) return;
+    if (isReaction || isTyping || isSorting || isEstimation || isTapCount || answered || remaining === 0 || (firstOptionLocked && index === 0)) return;
     const correct = index === current.answer;
     const timeBonus = correct && !isUntimed ? Math.round((remaining / current.seconds) * 40) : 0;
     const basePoints = correct ? 100 + timeBonus : 0;
@@ -285,6 +310,47 @@ export default function App() {
     const detail = `رتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من 4 بمكانها الصحيح.`;
     setResults((items) => [...items, { correct: correctPositions === 4, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
+  }
+
+  function submitTypedAnswer() {
+    if (!isTyping || answered || remaining === 0) return;
+    const expected = String(current.options[0] ?? "").trim().toLocaleLowerCase();
+    const actual = typedAnswer.trim().toLocaleLowerCase();
+    const correct = actual === expected;
+    const timeBonus = correct && !isUntimed ? Math.round((remaining / current.seconds) * 40) : 0;
+    const points = correct ? 100 + timeBonus : 0;
+    setResults((items) => [...items, { correct, points, choice: correct ? 0 : -1, challenge: current, detail: `إجابتك: ${typedAnswer.trim() || "بدون إجابة"} · الصحيح: ${current.options[0]}.` }]);
+    setSelected(correct ? 0 : -1);
+  }
+
+  function chooseSortItem(item: string) {
+    if (!isSorting || answered || memoryOrder.includes(item) || memoryOrder.length >= (current.memorySequence?.length ?? 4)) return;
+    setMemoryOrder((items) => [...items, item]);
+  }
+
+  function submitSorting() {
+    if (!isSorting || answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)) return;
+    const sequence = current.memorySequence ?? [];
+    const correctPositions = memoryOrder.reduce((count, item, index) => count + (item === sequence[index] ? 1 : 0), 0);
+    const points = Math.round((correctPositions / sequence.length) * 140);
+    const correct = correctPositions === sequence.length;
+    setResults((items) => [...items, { correct, points, choice: 0, challenge: current, detail: `ترتيبك: ${memoryOrder.join(" ← ")} · الترتيب الصحيح: ${sequence.join(" ← ")} · ${correctPositions} من ${sequence.length} بمكانها.` }]);
+    setSelected(0);
+  }
+
+  function submitEstimation() {
+    if (!isEstimation || answered || remaining === 0) return;
+    const target = current.targetNumber ?? 0;
+    const difference = Math.abs(estimateValue - target);
+    const points = Math.max(0, 140 - difference * 4);
+    const correct = difference <= 2;
+    setResults((items) => [...items, { correct, points, choice: estimateValue, challenge: current, detail: `تقديرك: ${estimateValue} · الرقم الصحيح: ${target} · الفرق: ${difference}.` }]);
+    setSelected(estimateValue);
+  }
+
+  function tapCountButton() {
+    if (!isTapCount || answered || remaining <= 0) return;
+    setTapCount((count) => count + 1);
   }
 
   function drawingPoint(event: React.PointerEvent<HTMLCanvasElement>) {
@@ -380,7 +446,24 @@ export default function App() {
           {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
           <div className="round-kicker">{current.title}</div>
           <h2>{current.prompt}</h2>
-          {isDrawing ? <div className="drawing-area">
+          {isTapCount ? <div className="tap-count-area">
+            <p>اضغط أكبر عدد ممكن خلال 10 ثواني!</p>
+            <button className="tap-count-button" onClick={tapCountButton} disabled={answered || remaining <= 0}>اضغطني! 👆</button>
+            <strong>{tapCount} ضغطة</strong>
+          </div> : isTyping ? <div className="typing-area">
+            <input value={typedAnswer} onChange={(event) => setTypedAnswer(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submitTypedAnswer(); }} placeholder="اكتب إجابتك هون" disabled={answered} />
+            <button onClick={submitTypedAnswer} disabled={answered || !typedAnswer.trim()}>تأكيد الإجابة</button>
+          </div> : isSorting ? <div className="sorting-area">
+            <p>اختَر العناصر بالترتيب الصحيح:</p>
+            <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((item, index) => <span className="sort-chip" key={`${item}-${index}`}>{index + 1}. {item}</span>) : <small>ترتيبك رح يظهر هون</small>}</div>
+            <div className="sorting-options">{current.options.map((item) => <button key={item} onClick={() => chooseSortItem(item)} disabled={answered || memoryOrder.includes(item)}>{item}</button>)}</div>
+            <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة الترتيب</button><button onClick={submitSorting} disabled={answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)}>تأكيد الترتيب</button></div>
+          </div> : isEstimation ? <div className="estimation-area">
+            <strong>{estimateValue}</strong>
+            <input type="range" min={current.minValue ?? 0} max={current.maxValue ?? 100} value={estimateValue} onChange={(event) => setEstimateValue(Number(event.target.value))} disabled={answered} />
+            <div><span>{current.minValue ?? 0}</span><span>{current.maxValue ?? 100}</span></div>
+            <button onClick={submitEstimation} disabled={answered}>اعتماد تقديري</button>
+          </div> : isDrawing ? <div className="drawing-area">
             <p className="drawing-word">🎨 ارسم: <strong>{current.title === "ارسمها بسرعة!" ? ["بيت", "قطة", "شمس", "سيارة", "شجرة", "سمكة"][roundChallenges.indexOf(current) % 6] : "شيء من خيالك"}</strong></p>
             <p className="drawing-hint">ارسم بإصبعك داخل المساحة. ممنوع كتابة الكلمة!</p>
             <canvas ref={drawingCanvasRef} className="drawing-canvas" width={720} height={320} onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={stopDrawing} onPointerCancel={stopDrawing} />
@@ -410,9 +493,9 @@ export default function App() {
               return <button key={`${index}-${option}`} className={`option-button${state}${firstOptionLocked && index === 0 ? " option-locked" : ""}`} onClick={() => chooseOption(index)} disabled={answered || (firstOptionLocked && index === 0)}>{option}{firstOptionLocked && index === 0 ? " · ممنوع" : ""}</button>;
             })}
           </div>}
-          {answered && <div className={selected !== -1 ? "feedback good" : "feedback"}>
-            <strong>{isMemory ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
-            <span>{isMemory || isReaction || isDrawing ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
+          {answered && <div className={results[results.length - 1]?.correct || results[results.length - 1]?.points > 0 ? "feedback good" : "feedback"}>
+            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
+            <span>{isMemory || isReaction || isDrawing || isSorting || isEstimation || isTapCount || isTyping ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
           </div>}
         </article>
         <div className="game-foot"><span>النقاط الحالية</span><strong>{total}</strong></div>
@@ -424,7 +507,7 @@ export default function App() {
         <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
         {roomPlayers.length > 1 && <div className="room-results"><h3>🏆 ترتيب الغرفة</h3>{[...roomPlayers].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((player, index) => <div className="room-result-row" key={player.id}><strong>{index + 1}. {player.name}</strong><span>{player.finished ? `${player.score ?? 0} نقطة` : "لم ينهِ الجولة بعد"}</span></div>)}</div>}
-        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind === "reaction" || item.challenge.kind === "memory" || item.challenge.kind === "drawing" ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
+        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind && item.challenge.kind !== undefined ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
         <div className="result-actions">{roomPlayers.length > 1 ? <button onClick={() => setScreen("rooms")}>العودة للغرفة 👥</button> : <button onClick={() => startGame()}>جولة جديدة ↻</button>}<button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
