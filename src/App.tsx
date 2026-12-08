@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Challenge = {
   category: string;
@@ -8,11 +8,12 @@ type Challenge = {
   answer: number;
   seconds: number;
   note: string;
-  kind?: "reaction" | "memory";
+  kind?: "reaction" | "memory" | "drawing";
   memorySequence?: string[];
 };
 
 const challengeBank: Challenge[] = [
+  { category: "إبداع", title: "ارسمها بسرعة!", prompt: "ارسم الشيء المطلوب بدون ما تكتب اسمه أو حروف تدل عليه.", options: [], answer: 0, seconds: 30, note: "النقاط على إكمال الرسم؛ التقييم الفني الحقيقي رح يكون في اللعب الجماعي.", kind: "drawing" },
   { category: "رد فعل", title: "لا ترمش!", prompt: "استنى الإشارة واضغط بأسرع ما يمكن.", options: [], answer: 0, seconds: 15, note: "كل ما كانت استجابتك أسرع، نقاطك أعلى.", kind: "reaction" },
   { category: "ذاكرة", title: "رتّبها من ذاكرتك", prompt: "احفظ الرموز بالترتيب، وبعدها أعد ترتيبها كما ظهرت.", options: ["🍋", "🚀", "🐼", "🎈"], answer: 0, seconds: 20, note: "الذاكرة القوية تلتقط الترتيب، مش الرموز بس.", kind: "memory", memorySequence: ["🍋", "🚀", "🐼", "🎈"] },
   { category: "معلومات عامة", title: "تسخين سريع", prompt: "أي كوكب يُعرف بالكوكب الأحمر؟", options: ["الزهرة", "المريخ", "زحل", "عطارد"], answer: 1, seconds: 15, note: "المريخ يبدو أحمر بسبب أكاسيد الحديد على سطحه." },
@@ -73,6 +74,8 @@ function createRound(): Challenge[] {
     if (chosen.kind === "memory") {
       const sequence = shuffle(chosen.memorySequence ?? chosen.options);
       picked.push({ ...chosen, memorySequence: sequence, options: shuffle(sequence), answer: 0 });
+    } else if (chosen.kind === "drawing") {
+      picked.push({ ...chosen, options: [], answer: 0 });
     } else {
       const options = shuffle(chosen.options);
       picked.push({ ...chosen, options, answer: options.indexOf(chosen.options[chosen.answer]) });
@@ -95,6 +98,10 @@ export default function App() {
   const [reactionStartedAt, setReactionStartedAt] = useState(0);
   const [memoryVisible, setMemoryVisible] = useState(true);
   const [memoryOrder, setMemoryOrder] = useState<string[]>([]);
+  const drawingCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawingActiveRef = useRef(false);
+  const lastDrawingPointRef = useRef<{ x: number; y: number } | null>(null);
+  const [drawingStrokes, setDrawingStrokes] = useState(0);
   const [highScore, setHighScore] = useState(() => {
     try { return Number(localStorage.getItem("twist-high-score") || 0); }
     catch { return 0; }
@@ -105,6 +112,7 @@ export default function App() {
   const answered = selected !== null;
   const isReaction = current?.kind === "reaction";
   const isMemory = current?.kind === "memory";
+  const isDrawing = current?.kind === "drawing";
   const isTwistChallenge = round === twistRound && twistRule !== null;
   const isUntimed = isTwistChallenge && twistRule?.type === "no-timer";
   const firstOptionLocked = isTwistChallenge && twistRule?.type === "ban-first";
@@ -130,6 +138,14 @@ export default function App() {
     const timeout = window.setTimeout(() => setMemoryVisible(false), 2800);
     return () => window.clearTimeout(timeout);
   }, [screen, round, isMemory, answered]);
+
+  useEffect(() => {
+    if (screen !== "game" || !isDrawing || answered) return;
+    setDrawingStrokes(0);
+    const canvas = drawingCanvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+  }, [screen, round, isDrawing, answered]);
 
   useEffect(() => {
     if (screen !== "game" || !isReaction || answered) return;
@@ -172,9 +188,10 @@ export default function App() {
     setReactionStartedAt(0);
     setMemoryVisible(true);
     setMemoryOrder([]);
+    setDrawingStrokes(0);
     setRemaining(nextChallenges[0].seconds);
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && challenge.kind !== "reaction" && challenge.kind !== "memory" && (nextRule.type !== "ban-first" || challenge.answer !== 0));
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && challenge.kind !== "reaction" && challenge.kind !== "memory" && challenge.kind !== "drawing" && (nextRule.type !== "ban-first" || challenge.answer !== 0));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
     setTwistRule(nextRule);
     setTwistRound(selectedTwist?.index ?? 4);
@@ -219,6 +236,56 @@ export default function App() {
     setSelected(0);
   }
 
+  function drawingPoint(event: React.PointerEvent<HTMLCanvasElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * (event.currentTarget.width / rect.width), y: (event.clientY - rect.top) * (event.currentTarget.height / rect.height) };
+  }
+
+  function startDrawing(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!isDrawing || answered || remaining === 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drawingActiveRef.current = true;
+    lastDrawingPointRef.current = drawingPoint(event);
+    setDrawingStrokes((count) => count + 1);
+  }
+
+  function continueDrawing(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!drawingActiveRef.current || !lastDrawingPointRef.current) return;
+    const canvas = event.currentTarget;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const point = drawingPoint(event);
+    context.beginPath();
+    context.moveTo(lastDrawingPointRef.current.x, lastDrawingPointRef.current.y);
+    context.lineTo(point.x, point.y);
+    context.strokeStyle = "#f8fafc";
+    context.lineWidth = 5;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.stroke();
+    lastDrawingPointRef.current = point;
+  }
+
+  function stopDrawing() {
+    drawingActiveRef.current = false;
+    lastDrawingPointRef.current = null;
+  }
+
+  function clearDrawing() {
+    const canvas = drawingCanvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    setDrawingStrokes(0);
+  }
+
+  function submitDrawing() {
+    if (!isDrawing || answered || drawingStrokes === 0) return;
+    const timeBonus = Math.round((remaining / current.seconds) * 40);
+    const points = 100 + timeBonus;
+    setResults((items) => [...items, { correct: true, points, choice: 0, challenge: current, detail: `أكملت الرسم خلال الجولة. ${drawingStrokes} حركة رسم · ${points} نقطة.` }]);
+    setSelected(0);
+  }
+
   function backHome() {
     setScreen("home");
     setSelected(null);
@@ -256,7 +323,13 @@ export default function App() {
           {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
           <div className="round-kicker">{current.title}</div>
           <h2>{current.prompt}</h2>
-          {isMemory ? <div className="memory-area">
+          {isDrawing ? <div className="drawing-area">
+            <p className="drawing-word">🎨 ارسم: <strong>{current.title === "ارسمها بسرعة!" ? ["بيت", "قطة", "شمس", "سيارة", "شجرة", "سمكة"][roundChallenges.indexOf(current) % 6] : "شيء من خيالك"}</strong></p>
+            <p className="drawing-hint">ارسم بإصبعك داخل المساحة. ممنوع كتابة الكلمة!</p>
+            <canvas ref={drawingCanvasRef} className="drawing-canvas" width={720} height={320} onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={stopDrawing} onPointerCancel={stopDrawing} />
+            <div className="drawing-actions"><button onClick={clearDrawing} disabled={answered || drawingStrokes === 0}>مسح وإعادة</button><button onClick={submitDrawing} disabled={answered || drawingStrokes === 0}>خلصت الرسم ✓</button></div>
+            <small className="drawing-count">{drawingStrokes === 0 ? "ابدأ الرسم حتى تقدر تسلّم التحدي" : `${drawingStrokes} حركة رسم`}</small>
+          </div> : isMemory ? <div className="memory-area">
             {memoryVisible ? <>
               <p className="memory-instruction">احفظ الترتيب قبل ما يختفي!</p>
               <div className="memory-sequence">{(current.memorySequence ?? []).map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>)}</div>
@@ -282,7 +355,7 @@ export default function App() {
           </div>}
           {answered && <div className={selected !== -1 ? "feedback good" : "feedback"}>
             <strong>{isMemory ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
-            <span>{isMemory || isReaction ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
+            <span>{isMemory || isReaction || isDrawing ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
           </div>}
         </article>
         <div className="game-foot"><span>النقاط الحالية</span><strong>{total}</strong></div>
@@ -293,7 +366,7 @@ export default function App() {
         <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
         <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140 + (twistRule?.type === "double" ? 140 : 0)} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
-        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind === "reaction" || item.challenge.kind === "memory" ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
+        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind === "reaction" || item.challenge.kind === "memory" || item.challenge.kind === "drawing" ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
         <div className="result-actions"><button onClick={startGame}>جولة جديدة ↻</button><button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
