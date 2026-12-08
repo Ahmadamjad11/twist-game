@@ -53,7 +53,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const [drawTimeLeft, setDrawTimeLeft] = useState(30);
   const [drawHasInk, setDrawHasInk] = useState(false);
   const [drawGuesses, setDrawGuesses] = useState<Record<string, GuessRecord>>({});
-  const [drawResults, setDrawResults] = useState<{ word: string; guesses: DrawGuessResult[] } | null>(null);
+  const [drawResults, setDrawResults] = useState<{ guesses: DrawGuessResult[] } | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
