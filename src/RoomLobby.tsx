@@ -58,6 +58,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const roleRef = useRef<"host" | "guest" | null>(null);
   const playersRef = useRef<Player[]>([]);
   const drawGuessesRef = useRef<Record<string, GuessRecord>>({});
+  const roundActiveRef = useRef(false);
   drawRoundRef.current = drawRound;
   roleRef.current = role;
   playersRef.current = players;
@@ -70,6 +71,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
     function resetDraw() {
+    roundActiveRef.current = false;
     setDrawRound(null);
     drawRoundRef.current = null;
     setDrawImage("");
@@ -91,6 +93,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     setPlayers([]);
     setConnected(false);
     sentResultRef.current = "";
+    roundActiveRef.current = false;
   }
 
   useEffect(() => { onLeaderboard(players); }, [players, onLeaderboard]);
@@ -115,6 +118,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       setPlayers((current) => {
         const next = current.map((player) => player.id === id ? { ...player, score: gameResult.score, correct: gameResult.correct, finished: true } : player);
         const ranked = [...next].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+        if (ranked.length && ranked.every((player) => player.finished)) roundActiveRef.current = false;
         broadcast({ type: "leaderboard", players: ranked });
         return ranked;
       });
@@ -134,6 +138,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       return { ...player, score: points, correct: player.id === activeRound.artistId ? correctCount : (guess?.choice === activeRound.answerIndex ? 1 : 0), finished: true };
     }).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     const resultGuesses = Object.values(guesses).map((guess) => ({ name: guess.name, correct: guess.choice === activeRound.answerIndex }));
+    roundActiveRef.current = false;
     setPlayers(ranked);
     broadcast({ type: "leaderboard", players: ranked });
     const result = { word: activeRound.word, guesses: resultGuesses };
@@ -159,13 +164,19 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (message.type === "join") {
       setPlayers((current) => {
         if (current.some((player) => player.id === message.id)) return current;
+        if (roundActiveRef.current) {
+          connectionsRef.current.get(message.id)?.send({ type: "error", message: "الجولة بدأت بالفعل. استنى الجولة الجاية حتى تنضم." });
+          connectionsRef.current.get(message.id)?.close();
+          return current;
+        }
         if (current.length >= 8) {
           const connection = connectionsRef.current.get(message.id);
           connection?.send({ type: "error", message: "الغرفة ممتلئة. الحد الأقصى 8 لاعبين." });
           connection?.close();
           return current;
         }
-        const next = [...current, { id: message.id, name: message.name || "لاعب" }];
+        const reset = current.map((player) => ({ ...player, score: undefined, correct: undefined, finished: false }));
+        const next = [...reset, { id: message.id, name: message.name || "لاعب" }];
         return next;
       });
     }
@@ -180,6 +191,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       setPlayers((current) => {
         const next = current.map((player) => player.id === message.id ? { ...player, name: message.name, score: message.score, correct: message.correct, finished: true } : player);
         const ranked = [...next].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+        if (ranked.length && ranked.every((player) => player.finished)) roundActiveRef.current = false;
         broadcast({ type: "leaderboard", players: ranked });
         return ranked;
       });
@@ -284,7 +296,9 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
   function startDrawGuess() {
-    if (role !== "host" || players.length < 2) return;
+    if (role !== "host" || players.length < 2 || roundActiveRef.current) return;
+    roundActiveRef.current = true;
+    setPlayers((current) => current.map((player) => ({ ...player, score: undefined, correct: undefined, finished: false })));
     const artist = players[Math.floor(Math.random() * players.length)];
     const words = ["بيت", "قطة", "شمس", "سيارة", "شجرة", "سمكة", "تفاحة", "طائرة", "مفتاح", "قمر", "كتاب", "ساعة"];
     const word = words[Math.floor(Math.random() * words.length)];
@@ -386,7 +400,9 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }, [drawRound, drawPhase]);
 
   function startRoomGame() {
-    if (role !== "host" || players.length < 2) return;
+    if (role !== "host" || players.length < 2 || roundActiveRef.current) return;
+    roundActiveRef.current = true;
+    setPlayers((current) => current.map((player) => ({ ...player, score: undefined, correct: undefined, finished: false })));
     const payload = makeRound();
     broadcast({ type: "start", ...payload });
     onStart(payload);
@@ -415,7 +431,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           <p className="room-status">{status}</p>
           {error && <p className="room-error">{error}</p>}
           <div className="room-player-list"><strong>اللاعبون ({players.length}/8)</strong>{players.map((player, index) => <div className="room-player" key={player.id}><span>{index === 0 ? "👑" : "🎮"} {player.name}</span><small>{player.finished ? `${player.score ?? 0} نقطة` : "جاهز"}</small></div>)}</div>
-          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2}>تحدي الرسم والتخمين 🎨</button></>}
+          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم والتخمين 🎨</button></>}
           {role === "guest" && <p className="room-wait">المضيف رح يبدأ الجولة لما الكل يكون جاهز.</p>}
           <button className="room-back" onClick={() => { cleanRoom(); onClose(); }}>مغادرة الغرفة</button>
         </div>}
