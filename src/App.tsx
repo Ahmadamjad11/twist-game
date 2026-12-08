@@ -101,6 +101,7 @@ export default function App() {
   const [nickname, setNickname] = useState("");
   const [screen, setScreen] = useState<"home" | "game" | "results" | "rooms" | "studio">("home");
   const [roomResult, setRoomResult] = useState<{ score: number; correct: number } | null>(null);
+  const [roomMode, setRoomMode] = useState(false);
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
   const [roundChallenges, setRoundChallenges] = useState<Challenge[]>(() => createRound());
   const [round, setRound] = useState(0);
@@ -208,6 +209,7 @@ export default function App() {
 
   function startGame(roomPayload?: RoomStartPayload) {
     const generated = roomPayload ?? makeRoomRound();
+    setRoomMode(Boolean(roomPayload));
     const nextChallenges = generated.challenges;
     setRoundChallenges(nextChallenges);
     setRound(0);
@@ -314,6 +316,7 @@ export default function App() {
   }
 
   function backHome() {
+    setRoomMode(false);
     setScreen("home");
     setSelected(null);
   }
@@ -402,7 +405,7 @@ export default function App() {
         <div className="result-actions">{roomPlayers.length > 1 ? <button onClick={() => setScreen("rooms")}>العودة للغرفة 👥</button> : <button onClick={() => startGame()}>جولة جديدة ↻</button>}<button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
-      <RoomLobby open={screen === "rooms"} nickname={nickname} onClose={() => setScreen("home")} makeRound={makeRoomRound} onStart={(payload) => startGame(payload)} gameResult={roomResult} onLeaderboard={setRoomPlayers} />
+      <RoomLobby open={screen === "rooms"} active={screen === "rooms" || roomMode} nickname={nickname} onClose={() => setScreen("home")} makeRound={makeRoomRound} onStart={(payload) => startGame(payload)} gameResult={roomResult} onLeaderboard={setRoomPlayers} />
       <footer>TWIST © {new Date().getFullYear()} <span>كل ثانية بتفرق.</span></footer>
     </main>
   );
