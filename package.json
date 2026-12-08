@@ -12,7 +12,8 @@
     "@vitejs/plugin-react": "latest",
     "vite": "latest",
     "react": "latest",
-    "react-dom": "latest"
+    "react-dom": "latest",
+    "peerjs": "^1.5.5"
   },
   "devDependencies": {
     "@types/react": "latest",
