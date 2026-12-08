@@ -31,3 +31,11 @@ footer{max-width:1100px;margin:60px auto 0;display:flex;justify-content:space-be
 .twist-announcement strong{font-size:19px;color:#fbbf24}
 .twist-announcement small{font-size:12px;line-height:1.8;color:#d5dcf2}
 .option-button.option-locked{opacity:.35;border-style:dashed;border-color:#fb7185;color:#fda4af;text-decoration:line-through}
+
+
+.reaction-area{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:8px;padding:22px 10px 8px}
+.reaction-target{width:min(100%,390px);min-height:150px;border:2px solid #64748b;border-radius:22px;background:linear-gradient(145deg,#26314f,#18213e);color:#e2e8f0;font-size:clamp(19px,4vw,25px);font-weight:900;cursor:pointer;box-shadow:0 14px 35px #0003;transition:background .12s,border-color .12s,transform .12s}
+.reaction-target:active{transform:scale(.98)}
+.reaction-target.reaction-ready{background:linear-gradient(145deg,#059669,#047857);border-color:#6ee7b7;color:#fff;box-shadow:0 0 0 5px #34d39922,0 0 38px #10b98166}
+.reaction-target:disabled{cursor:default;opacity:1}
+.reaction-hint{min-height:24px;margin:0;color:#aab4d7;font-size:13px;text-align:center}
