@@ -172,6 +172,14 @@ export default function App() {
   const firstOptionLocked = isTwistChallenge && twistRule?.type === "ban-first";
 
   useEffect(() => {
+    if (screen !== "game") return;
+    setTypedAnswer("");
+    setEstimateValue(current?.minValue ?? 350);
+    setTapCount(0);
+    if (isSorting) setMemoryOrder([]);
+  }, [screen, round]);
+
+  useEffect(() => {
     if (screen !== "game" || answered || isUntimed || isReaction) return;
     const timer = window.setInterval(() => {
       setRemaining((value) => Math.max(0, value - 1));
@@ -246,7 +254,7 @@ export default function App() {
   function makeRoomRound(): RoomStartPayload {
     const nextChallenges = createRound();
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && challenge.kind !== "reaction" && challenge.kind !== "memory" && challenge.kind !== "drawing" && (nextRule.type !== "ban-first" || challenge.answer !== 0));
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && !challenge.kind && (nextRule.type !== "ban-first" || challenge.answer !== 0));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
     return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
   }
@@ -494,7 +502,7 @@ export default function App() {
             })}
           </div>}
           {answered && <div className={results[results.length - 1]?.correct || results[results.length - 1]?.points > 0 ? "feedback good" : "feedback"}>
-            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
+            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : isTyping ? (results[results.length - 1]?.correct ? `إجابة صحيحة! +${results[results.length - 1]?.points ?? 0} نقطة` : "الإجابة مش صحيحة") : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
             <span>{isMemory || isReaction || isDrawing || isSorting || isEstimation || isTapCount || isTyping ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
           </div>}
         </article>
