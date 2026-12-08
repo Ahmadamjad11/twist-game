@@ -64,7 +64,7 @@ const challengeBank: Challenge[] = [
 export type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
 
 const twistRules: TwistRule[] = [
-  { id: "double", title: "دبل النقاط!", description: "هذا التحدي بنقاط مضاعفة. ركّز وخذ الـ 200 نقطة!", type: "double" },
+  { id: "double", title: "دبل النقاط!", description: "هذا التحدي بنقاط مضاعفة. ممكن توصل إلى 280 نقطة!", type: "double" },
   { id: "ban-first", title: "الخيار الأول ممنوع!", description: "الخيار الأول خارج اللعبة. اختَر من الخيارات الباقية.", type: "ban-first" },
   { id: "no-timer", title: "الوقت إلك!", description: "هذا التحدي بدون مؤقّت. فكّر براحتك.", type: "no-timer" }
 ];
@@ -146,6 +146,7 @@ export default function App() {
 
   const current = roundChallenges[round];
   const total = results.reduce((sum, item) => sum + item.points, 0);
+  const maxPossible = roundChallenges.reduce((sum, _challenge, index) => sum + (index === twistRound && twistRule?.type === "double" ? 280 : index === twistRound && twistRule?.type === "no-timer" ? 100 : 140), 0);
   const answered = selected !== null;
   const isReaction = current?.kind === "reaction";
   const isMemory = current?.kind === "memory";
@@ -366,6 +367,7 @@ export default function App() {
           {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
         </div>
         <div className="challenge-types"><span>🧠 معلومات</span><span>⚡ سرعة</span><span>👀 ملاحظة</span><span>🧩 ألغاز</span><span>🌍 جغرافيا</span></div>
+        <div className="how-to-play"><h3>كيف بتلعب؟</h3><p>كل جولة فيها 10 تحديات مختلفة، ومعظمها بين 10 و30 ثانية.</p><p>الإجابة الصحيحة بتعطيك 100 نقطة، ومعها مكافأة وقت تصل إلى 40 نقطة.</p><p>انتبه لقرارات TWIST المفاجئة، ونافس أصحابك بالغرف الخاصة.</p></div>
       </section>}
 
       {screen === "studio" && <ChallengeStudio onClose={() => setScreen("home")} />}
@@ -419,7 +421,7 @@ export default function App() {
       {screen === "results" && <section className="results-wrap">
         <div className="eyebrow"><span className="pulse" /> خلصت الجولة!</div>
         <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
-        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140 + (twistRule?.type === "double" ? 140 : 0)} نقطة</small></div>
+        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
         {roomPlayers.length > 1 && <div className="room-results"><h3>🏆 ترتيب الغرفة</h3>{[...roomPlayers].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((player, index) => <div className="room-result-row" key={player.id}><strong>{index + 1}. {player.name}</strong><span>{player.finished ? `${player.score ?? 0} نقطة` : "لم ينهِ الجولة بعد"}</span></div>)}</div>}
         <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind === "reaction" || item.challenge.kind === "memory" || item.challenge.kind === "drawing" ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
