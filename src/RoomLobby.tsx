@@ -1,0 +1,218 @@
+import { useEffect, useRef, useState } from "react";
+import Peer, { type DataConnection } from "peerjs";
+import type { Challenge, TwistRule } from "./App";
+
+type RoomStartPayload = { challenges: Challenge[]; twistRule: TwistRule; twistRound: number };
+type Player = { id: string; name: string; score?: number; finished?: boolean };
+type Message =
+  | { type: "join"; id: string; name: string }
+  | { type: "welcome"; id: string; name: string; players: Player[] }
+  | { type: "roster"; players: Player[] }
+  | ({ type: "start" } & RoomStartPayload)
+  | { type: "result"; id: string; name: string; score: number; correct: number }
+  | { type: "leaderboard"; players: Player[] }
+  | { type: "error"; message: string };
+
+type Props = {
+  open: boolean;
+  nickname: string;
+  onClose: () => void;
+  makeRound: () => RoomStartPayload;
+  onStart: (payload: RoomStartPayload) => void;
+  gameResult: { score: number; correct: number } | null;
+};
+
+export default function RoomLobby({ open, nickname, onClose, makeRound, onStart, gameResult }: Props) {
+  const peerRef = useRef<Peer | null>(null);
+  const connectionsRef = useRef<Map<string, DataConnection>>(new Map());
+  const sentResultRef = useRef<string>("");
+  const [role, setRole] = useState<"host" | "guest" | null>(null);
+  const [code, setCode] = useState("");
+  const [joinCode, setJoinCode] = useState("");
+  const [status, setStatus] = useState("أنشئ غرفة أو أدخل رمز غرفة صديقك.");
+  const [error, setError] = useState("");
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [connected, setConnected] = useState(false);
+
+  function broadcast(message: Message) {
+    connectionsRef.current.forEach((connection) => {
+      if (connection.open) connection.send(message);
+    });
+  }
+
+  function updateRoster(next: Player[]) {
+    setPlayers(next);
+    broadcast({ type: "roster", players: next });
+  }
+
+  function cleanRoom() {
+    connectionsRef.current.forEach((connection) => connection.close());
+    connectionsRef.current.clear();
+    peerRef.current?.destroy();
+    peerRef.current = null;
+    setRole(null);
+    setCode("");
+    setPlayers([]);
+    setConnected(false);
+    sentResultRef.current = "";
+  }
+
+  useEffect(() => () => {
+    connectionsRef.current.forEach((connection) => connection.close());
+    peerRef.current?.destroy();
+  }, []);
+
+  useEffect(() => {
+    if (!gameResult || !role || !code) return;
+    const key = `${code}:${gameResult.score}:${gameResult.correct}`;
+    if (sentResultRef.current === key) return;
+    sentResultRef.current = key;
+    const id = peerRef.current?.id ?? "player";
+    const name = nickname.trim() || "لاعب";
+    if (role === "host") {
+      setPlayers((current) => {
+        const next = current.map((player) => player.id === id ? { ...player, score: gameResult.score, correct: gameResult.correct, finished: true } as Player : player);
+        const ranked = [...next].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+        broadcast({ type: "leaderboard", players: ranked });
+        return ranked;
+      });
+    } else {
+      broadcast({ type: "result", id, name, score: gameResult.score, correct: gameResult.correct });
+    }
+  }, [gameResult, role, code, nickname]);
+
+  function handleHostMessage(data: unknown) {
+    const message = data as Message;
+    if (!message || typeof message !== "object") return;
+    if (message.type === "join") {
+      setPlayers((current) => {
+        if (current.some((player) => player.id === message.id)) return current;
+        if (current.length >= 8) {
+          const connection = connectionsRef.current.get(message.id);
+          connection?.send({ type: "error", message: "الغرفة ممتلئة. الحد الأقصى 8 لاعبين." });
+          connection?.close();
+          return current;
+        }
+        const next = [...current, { id: message.id, name: message.name || "لاعب" }];
+        broadcast({ type: "roster", players: next });
+        return next;
+      });
+    }
+    if (message.type === "result") {
+      setPlayers((current) => {
+        const next = current.map((player) => player.id === message.id ? { ...player, name: message.name, score: message.score, finished: true } : player);
+        const ranked = [...next].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+        broadcast({ type: "leaderboard", players: ranked });
+        return ranked;
+      });
+    }
+  }
+
+  function handleGuestMessage(data: unknown) {
+    const message = data as Message;
+    if (!message || typeof message !== "object") return;
+    if (message.type === "welcome" || message.type === "roster" || message.type === "leaderboard") {
+      setPlayers(message.players);
+      setConnected(true);
+      setStatus("متصل بالغرفة. استنى المضيف يبدأ الجولة.");
+    }
+    if (message.type === "start") {
+      setStatus("بدأت الجولة! بالتوفيق 🔥");
+      onStart({ challenges: message.challenges, twistRule: message.twistRule, twistRound: message.twistRound });
+    }
+    if (message.type === "error") setError(message.message);
+  }
+
+  function createRoom() {
+    cleanRoom();
+    setError("");
+    const roomCode = String(Math.floor(10000 + Math.random() * 90000));
+    const peer = new Peer(`twist-${roomCode}`);
+    peerRef.current = peer;
+    setRole("host");
+    setCode(roomCode);
+    setStatus("جاري إنشاء الغرفة...");
+    peer.on("open", () => {
+      setConnected(true);
+      setPlayers([{ id: peer.id, name: nickname.trim() || "المضيف" }]);
+      setStatus("غرفتك جاهزة. شارك الرمز مع أصدقائك.");
+    });
+    peer.on("connection", (connection) => {
+      connectionsRef.current.set(connection.peer, connection);
+      connection.on("data", handleHostMessage);
+      connection.on("close", () => {
+        connectionsRef.current.delete(connection.peer);
+        setPlayers((current) => current.filter((player) => player.id !== connection.peer));
+      });
+    });
+    peer.on("error", (event) => {
+      setError(event.type === "unavailable-id" ? "هذا الرمز مستخدم. جرّب إنشاء غرفة جديدة." : "تعذر إنشاء الغرفة. تأكد من اتصال الإنترنت وحاول مجدداً.");
+      setConnected(false);
+    });
+  }
+
+  function joinRoom() {
+    const normalized = joinCode.replace(/\D/g, "").slice(0, 5);
+    if (normalized.length !== 5) {
+      setError("اكتب رمز الغرفة المكوّن من 5 أرقام.");
+      return;
+    }
+    cleanRoom();
+    setError("");
+    const peer = new Peer();
+    peerRef.current = peer;
+    setRole("guest");
+    setCode(normalized);
+    setStatus("جاري الاتصال بالغرفة...");
+    peer.on("open", () => {
+      const connection = peer.connect(`twist-${normalized}`, { reliable: true });
+      connectionsRef.current.set(`host-${normalized}`, connection);
+      connection.on("open", () => {
+        setConnected(true);
+        connection.send({ type: "join", id: peer.id, name: nickname.trim() || "لاعب" });
+        setStatus("تم الاتصال. جاري انتظار المضيف...");
+      });
+      connection.on("data", handleGuestMessage);
+      connection.on("error", () => setError("انقطع الاتصال بالغرفة."));
+      connection.on("close", () => {
+        setConnected(false);
+        setError("أغلق المضيف الغرفة أو انقطع الاتصال.");
+      });
+    });
+    peer.on("error", () => {
+      setError("ما قدرنا نوصل للغرفة. تأكد من الرمز وأن المضيف فاتح الغرفة.");
+    });
+  }
+
+  function startRoomGame() {
+    if (role !== "host" || players.length < 2) return;
+    const payload = makeRound();
+    broadcast({ type: "start", ...payload });
+    onStart(payload);
+  }
+
+  if (!open) return null;
+
+  return (
+    <section className="room-screen">
+      <div className="room-card">
+        <div className="room-heading"><span className="room-kicker">TWIST MULTIPLAYER</span><h2>اللعب مع الأصحاب</h2><p>غرف خاصة من 2 إلى 8 لاعبين، وكل واحد يلعب جولته وبعدين نقارن النتائج.</p></div>
+        {!role ? <div className="room-actions">
+          <button onClick={createRoom}>إنشاء غرفة جديدة</button>
+          <div className="room-join"><input value={joinCode} onChange={(event) => setJoinCode(event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="رمز الغرفة (5 أرقام)" inputMode="numeric" maxLength={5} /><button onClick={joinRoom}>انضمام</button></div>
+          <button className="room-back" onClick={onClose}>رجوع</button>
+        </div> : <div className="room-lobby">
+          <div className="room-code"><small>رمز الغرفة</small><strong>{code}</strong><button onClick={() => navigator.clipboard?.writeText(code)}>نسخ الرمز</button></div>
+          <p className="room-status">{status}</p>
+          {error && <p className="room-error">{error}</p>}
+          <div className="room-player-list"><strong>اللاعبون ({players.length}/8)</strong>{players.map((player, index) => <div className="room-player" key={player.id}><span>{index === 0 ? "👑" : "🎮"} {player.name}</span><small>{player.finished ? `${player.score ?? 0} نقطة` : "جاهز"}</small></div>)}</div>
+          {role === "host" && <button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2}>ابدأ الجولة ({players.length}/8)</button>}
+          {role === "guest" && <p className="room-wait">المضيف رح يبدأ الجولة لما الكل يكون جاهز.</p>}
+          <button className="room-back" onClick={() => { cleanRoom(); onClose(); }}>مغادرة الغرفة</button>
+        </div>}
+        {error && !role && <p className="room-error">{error}</p>}
+        <small className="room-footnote">الاتصال مباشر بين الأجهزة عبر WebRTC. لا تشارك رمز الغرفة إلا مع أصدقائك.</small>
+      </div>
+    </section>
+  );
+}
