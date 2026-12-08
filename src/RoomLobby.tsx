@@ -49,6 +49,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const [drawPhase, setDrawPhase] = useState<"lobby" | "artist" | "waiting" | "guess" | "submitted" | "results">("lobby");
   const [drawImage, setDrawImage] = useState("");
   const [drawTimeLeft, setDrawTimeLeft] = useState(30);
+  const [drawHasInk, setDrawHasInk] = useState(false);
   const [drawGuesses, setDrawGuesses] = useState<Record<string, GuessRecord>>({});
   const [drawResults, setDrawResults] = useState<{ word: string; guesses: DrawGuessResult[] } | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -80,6 +81,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     drawGuessesRef.current = {};
     setDrawResults(null);
     setDrawTimeLeft(30);
+    setDrawHasInk(false);
   }
 
   function cleanRoom() {
@@ -326,6 +328,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (drawPhase !== "artist") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drawingRef.current = true;
+    setDrawHasInk(true);
     lastPointRef.current = canvasPoint(event);
   }
 
@@ -351,10 +354,11 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     const canvas = drawCanvasRef.current;
     const context = canvas?.getContext("2d");
     if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    setDrawHasInk(false);
   }
 
-  function submitDrawing() {
-    if (drawPhase !== "artist") return;
+  function submitDrawing(force = false) {
+    if (drawPhase !== "artist" || (!drawHasInk && !force)) return;
     const image = drawCanvasRef.current?.toDataURL("image/png");
     if (!image) return;
     setDrawImage(image);
@@ -389,7 +393,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }, [drawPhase]);
 
   useEffect(() => {
-    if (drawPhase === "artist" && drawTimeLeft === 0) submitDrawing();
+    if (drawPhase === "artist" && drawTimeLeft === 0) submitDrawing(true);
   }, [drawPhase, drawTimeLeft]);
 
   useEffect(() => {
@@ -416,7 +420,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
         <div className="room-heading"><span className="room-kicker">TWIST MULTIPLAYER</span><h2>اللعب مع الأصحاب</h2><p>غرف خاصة من 2 إلى 8 لاعبين، وكل واحد يلعب جولته وبعدين نقارن النتائج.</p></div>
         {drawRound && drawPhase !== "lobby" ? <div className="draw-game-panel">
           <div className="draw-game-top"><span>🎨 تحدي الرسم والتخمين</span><small>{drawPhase === "artist" ? `باقي ${drawTimeLeft} ثانية` : `الفنان: ${drawRound.artistName}`}</small></div>
-          {drawPhase === "artist" && <><h3>ارسم: <strong>{drawRound.word}</strong></h3><p>ارسم بإصبعك وخلي أصحابك يخمنوا الكلمة. ممنوع تكتب حروف!</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح</button><button onClick={submitDrawing}>خلصت الرسم</button></div></>}
+          {drawPhase === "artist" && <><h3>ارسم: <strong>{drawRound.word}</strong></h3><p>ارسم بإصبعك وخلي أصحابك يخمنوا الكلمة. ممنوع تكتب حروف!</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح</button><button onClick={() => submitDrawing()} disabled={!drawHasInk}>خلصت الرسم</button></div></>}
           {drawPhase === "waiting" && <div className="draw-waiting">{drawImage ? <img src={drawImage} alt="رسمة اللاعب" /> : <p>الفنان عم يرسم… استنوا شوي!</p>}</div>}
           {drawPhase === "guess" && <><p>خمن شو الرسمة؟</p><img className="draw-guess-image" src={drawImage} alt="رسمة للتخمين" /><div className="draw-guess-options">{drawRound.options.map((option, index) => <button key={option} onClick={() => submitDrawGuess(index)}>{option}</button>)}</div></>}
           {drawPhase === "submitted" && <p className="draw-waiting">تم تسجيل تخمينك. استنى باقي اللاعبين…</p>}
