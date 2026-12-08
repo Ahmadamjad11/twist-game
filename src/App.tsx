@@ -33,6 +33,14 @@ const challengeBank: Challenge[] = [
   { category: "حساب", title: "آخر عملية", prompt: "كم يساوي نصف 80 زائد 10؟", options: ["40", "45", "50", "60"], answer: 2, seconds: 12, note: "نصف 80 هو 40، زائد 10 يساوي 50." }
 ];
 
+type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
+
+const twistRules: TwistRule[] = [
+  { id: "double", title: "دبل النقاط!", description: "هذا التحدي بنقاط مضاعفة. ركّز وخذ الـ 200 نقطة!", type: "double" },
+  { id: "ban-first", title: "الخيار الأول ممنوع!", description: "الخيار الأول خارج اللعبة. اختَر من الخيارات الباقية.", type: "ban-first" },
+  { id: "no-timer", title: "الوقت إلك!", description: "هذا التحدي بدون مؤقّت. فكّر براحتك.", type: "no-timer" }
+];
+
 type Result = {
   correct: boolean;
   points: number;
@@ -70,6 +78,8 @@ export default function App() {
   const [round, setRound] = useState(0);
   const [remaining, setRemaining] = useState(15);
   const [results, setResults] = useState<Result[]>([]);
+  const [twistRule, setTwistRule] = useState<TwistRule | null>(null);
+  const [twistRound, setTwistRound] = useState(-1);
   const [selected, setSelected] = useState<number | null>(null);
   const [highScore, setHighScore] = useState(() => {
     try { return Number(localStorage.getItem("twist-high-score") || 0); }
@@ -79,20 +89,23 @@ export default function App() {
   const current = roundChallenges[round];
   const total = results.reduce((sum, item) => sum + item.points, 0);
   const answered = selected !== null;
+  const isTwistChallenge = round === twistRound && twistRule !== null;
+  const isUntimed = isTwistChallenge && twistRule?.type === "no-timer";
+  const firstOptionLocked = isTwistChallenge && twistRule?.type === "ban-first";
 
   useEffect(() => {
-    if (screen !== "game" || answered) return;
+    if (screen !== "game" || answered || isUntimed) return;
     const timer = window.setInterval(() => {
       setRemaining((value) => Math.max(0, value - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [screen, round, answered]);
+  }, [screen, round, answered, isUntimed]);
 
   useEffect(() => {
-    if (screen !== "game" || remaining !== 0 || answered) return;
+    if (screen !== "game" || remaining !== 0 || answered || isUntimed) return;
     setResults((items) => [...items, { correct: false, points: 0, choice: -1, challenge: current }]);
     setSelected(-1);
-  }, [screen, remaining, answered, current]);
+  }, [screen, remaining, answered, current, isUntimed]);
 
   useEffect(() => {
     if (screen !== "game" || !answered) return;
@@ -122,14 +135,20 @@ export default function App() {
     setResults([]);
     setSelected(null);
     setRemaining(nextChallenges[0].seconds);
+    const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && (nextRule.type !== "ban-first" || challenge.answer !== 0));
+    const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
+    setTwistRule(nextRule);
+    setTwistRound(selectedTwist?.index ?? 4);
     setScreen("game");
   }
 
   function chooseOption(index: number) {
-    if (answered || remaining === 0) return;
+    if (answered || remaining === 0 || (firstOptionLocked && index === 0)) return;
     const correct = index === current.answer;
-    const timeBonus = correct ? Math.round((remaining / current.seconds) * 40) : 0;
-    const points = correct ? 100 + timeBonus : 0;
+    const timeBonus = correct && !isUntimed ? Math.round((remaining / current.seconds) * 40) : 0;
+    const basePoints = correct ? 100 + timeBonus : 0;
+    const points = correct && isTwistChallenge && twistRule?.type === "double" ? basePoints * 2 : basePoints;
     setResults((items) => [...items, { correct, points, choice: index, challenge: current }]);
     setSelected(index);
   }
@@ -167,7 +186,8 @@ export default function App() {
         <div className="game-heading"><span>أهلاً {nickname.trim() || "يا بطل"} 👋</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
         <div className="progress-track"><div className="progress-fill" style={{ width: `${((round + 1) / roundChallenges.length) * 100}%` }} /></div>
         <article className="challenge-card">
-          <div className="challenge-meta"><span className="category-pill">تحدي مفاجأة</span><span className={remaining <= 5 ? "timer danger" : "timer"}>⏱ {remaining} ثانية</span></div>
+          <div className="challenge-meta"><span className="category-pill">تحدي مفاجأة</span><span className={isUntimed ? "timer" : remaining <= 5 ? "timer danger" : "timer"}>{isUntimed ? "∞ بدون مؤقّت" : `⏱ ${remaining} ثانية`}</span></div>
+          {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
           <div className="round-kicker">{current.title}</div>
           <h2>{current.prompt}</h2>
           <div className="options-grid">
@@ -175,7 +195,7 @@ export default function App() {
               let state = "";
               if (answered && index === current.answer) state = " correct";
               else if (answered && index === selected) state = " wrong";
-              return <button key={`${index}-${option}`} className={`option-button${state}`} onClick={() => chooseOption(index)} disabled={answered}>{option}</button>;
+              return <button key={`${index}-${option}`} className={`option-button${state}${firstOptionLocked && index === 0 ? " option-locked" : ""}`} onClick={() => chooseOption(index)} disabled={answered || (firstOptionLocked && index === 0)}>{option}{firstOptionLocked && index === 0 ? " · ممنوع" : ""}</button>;
             })}
           </div>
           {answered && <div className={selected === current.answer ? "feedback good" : "feedback"}>
@@ -189,7 +209,7 @@ export default function App() {
       {screen === "results" && <section className="results-wrap">
         <div className="eyebrow"><span className="pulse" /> خلصت الجولة!</div>
         <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
-        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140} نقطة</small></div>
+        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140 + (twistRule?.type === "double" ? 140 : 0)} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
         <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.prompt} · الصحيح: {item.challenge.options[item.challenge.answer]}</small></div><b>{item.points}</b></div>)}</div>
         <div className="result-actions"><button onClick={startGame}>جولة جديدة ↻</button><button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
