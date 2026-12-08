@@ -107,9 +107,16 @@ function createRound(): Challenge[] {
   const unique = [...challengeBank, ...custom].filter((item, index, items) => items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
   const pool = shuffle(unique);
   const picked: Challenge[] = [];
+  // Guarantee several non-quiz mechanics in every round instead of relying on pure luck.
+  const featured = shuffle(pool.filter((item) => Boolean(item.kind))).slice(0, 4);
   while (picked.length < 10 && pool.length > 0) {
     const previousCategory = picked[picked.length - 1]?.category;
-    let index = pool.findIndex((item) => item.category !== previousCategory);
+    let index = -1;
+    if (picked.length < featured.length) {
+      const nextFeatured = featured.find((item) => pool.some((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) && item.category !== previousCategory);
+      if (nextFeatured) index = pool.findIndex((item) => item.title === nextFeatured.title && item.prompt === nextFeatured.prompt);
+    }
+    if (index === -1) index = pool.findIndex((item) => item.category !== previousCategory);
     if (index === -1) index = 0;
     const chosen = pool.splice(index, 1)[0];
     if (chosen.kind === "memory") {
@@ -440,7 +447,7 @@ export default function App() {
           <div className="panel-foot">🎯 10 تحديات عشوائية · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
           {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
         </div>
-        <div className="challenge-types"><span>🧠 معلومات</span><span>⚡ سرعة</span><span>👀 ملاحظة</span><span>🧩 ألغاز</span><span>🌍 جغرافيا</span></div>
+        <div className="challenge-types"><span>🧠 ذاكرة</span><span>⚡ رد فعل</span><span>🎨 رسم</span><span>✍️ كتابة</span><span>🔀 ترتيب</span><span>🎯 تقدير</span><span>👆 نقر سريع</span><span>🧩 ألغاز ومعلومات</span></div>
         <div className="how-to-play"><h3>كيف بتلعب؟</h3><p>كل جولة فيها 10 تحديات مختلفة، ومعظمها بين 10 و30 ثانية.</p><p>الإجابة الصحيحة بتعطيك 100 نقطة، ومعها مكافأة وقت تصل إلى 40 نقطة.</p><p>انتبه لقرارات TWIST المفاجئة، ونافس أصحابك بالغرف الخاصة.</p></div>
       </section>}
 
