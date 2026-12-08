@@ -16,6 +16,7 @@ type Message =
 
 type Props = {
   open: boolean;
+  active: boolean;
   nickname: string;
   onClose: () => void;
   makeRound: () => RoomStartPayload;
@@ -24,7 +25,7 @@ type Props = {
   onLeaderboard: (players: RoomPlayer[]) => void;
 };
 
-export default function RoomLobby({ open, nickname, onClose, makeRound, onStart, gameResult, onLeaderboard }: Props) {
+export default function RoomLobby({ open, active, nickname, onClose, makeRound, onStart, gameResult, onLeaderboard }: Props) {
   const peerRef = useRef<Peer | null>(null);
   const connectionsRef = useRef<Map<string, DataConnection>>(new Map());
   const sentResultRef = useRef<string>("");
@@ -55,6 +56,8 @@ export default function RoomLobby({ open, nickname, onClose, makeRound, onStart,
   }
 
   useEffect(() => { onLeaderboard(players); }, [players, onLeaderboard]);
+
+  useEffect(() => { if (!active && role) cleanRoom(); }, [active, role]);
 
   useEffect(() => () => {
     connectionsRef.current.forEach((connection) => connection.close());
