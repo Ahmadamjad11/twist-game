@@ -55,9 +55,11 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const drawRoundRef = useRef<DrawRound | null>(null);
+  const roleRef = useRef<"host" | "guest" | null>(null);
   const playersRef = useRef<Player[]>([]);
   const drawGuessesRef = useRef<Record<string, GuessRecord>>({});
   drawRoundRef.current = drawRound;
+  roleRef.current = role;
   playersRef.current = players;
   drawGuessesRef.current = drawGuesses;
 
@@ -123,7 +125,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
 
   function finishDrawRound(guesses: Record<string, GuessRecord>) {
     const activeRound = drawRoundRef.current;
-    if (!activeRound || role !== "host") return;
+    if (!activeRound || roleRef.current !== "host") return;
     const currentPlayers = playersRef.current;
     const correctCount = Object.values(guesses).filter((guess) => guess.choice === activeRound.answerIndex).length;
     const ranked = currentPlayers.map((player) => {
@@ -141,7 +143,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
   function recordDrawGuess(guess: GuessRecord) {
-    if (role !== "host" || !drawRoundRef.current) return;
+    if (roleRef.current !== "host" || !drawRoundRef.current) return;
     const current = drawGuessesRef.current;
     if (current[guess.id]) return;
     const next = { ...current, [guess.id]: guess };
@@ -341,16 +343,21 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (!image) return;
     setDrawImage(image);
     setDrawPhase("waiting");
-    if (role === "host") broadcast({ type: "draw-image", image });
-    else broadcast({ type: "draw-image", image });
+    broadcast({ type: "draw-image", image });
   }
 
   function submitDrawGuess(choice: number) {
     if (drawPhase !== "guess" || !drawRound) return;
     const guess = { id: peerRef.current?.id ?? "player", name: nickname.trim() || "لاعب", choice };
-    if (role === "host") recordDrawGuess(guess);
-    else broadcast({ type: "draw-guess", ...guess });
-    setDrawPhase("submitted");
+    if (role === "host") {
+      const expected = playersRef.current.filter((player) => player.id !== drawRound.artistId).length;
+      const willFinish = Object.keys(drawGuessesRef.current).length + 1 >= expected;
+      recordDrawGuess(guess);
+      if (!willFinish) setDrawPhase("submitted");
+    } else {
+      broadcast({ type: "draw-guess", ...guess });
+      setDrawPhase("submitted");
+    }
   }
 
   function cancelDrawGame() {
@@ -396,7 +403,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           {drawPhase === "guess" && <><p>خمن شو الرسمة؟</p><img className="draw-guess-image" src={drawImage} alt="رسمة للتخمين" /><div className="draw-guess-options">{drawRound.options.map((option, index) => <button key={option} onClick={() => submitDrawGuess(index)}>{option}</button>)}</div></>}
           {drawPhase === "submitted" && <p className="draw-waiting">تم تسجيل تخمينك. استنى باقي اللاعبين…</p>}
           {drawPhase === "results" && drawResults && <div className="draw-results"><h3>الكلمة كانت: <strong>{drawResults.word}</strong></h3>{drawResults.guesses.map((guess, index) => <p key={`${guess.name}-${index}`}>{guess.correct ? "✓" : "×"} {guess.name} — {guess.correct ? "صح! +100" : "مش صح"}</p>)}<button onClick={cancelDrawGame}>العودة للغرفة</button></div>}
-          {drawPhase !== "results" && <button className="room-back" onClick={cancelDrawGame}>إلغاء التحدي والعودة</button>}
+          {drawPhase !== "results" && role === "host" && <button className="room-back" onClick={cancelDrawGame}>إلغاء التحدي والعودة</button>}
         </div> : !role ? <div className="room-actions">
           <button onClick={createRoom}>إنشاء غرفة جديدة</button>
           <div className="room-join"><input value={joinCode} onChange={(event) => setJoinCode(event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="رمز الغرفة (5 أرقام)" inputMode="numeric" maxLength={5} /><button onClick={joinRoom}>انضمام</button></div>
