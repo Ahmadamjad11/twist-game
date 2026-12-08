@@ -56,6 +56,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
   useEffect(() => { onLeaderboard(players); }, [players, onLeaderboard]);
+  useEffect(() => { if (role === "host" && connected) broadcast({ type: "roster", players }); }, [players, role, connected]);
 
   useEffect(() => { if (!active && role) cleanRoom(); }, [active, role]);
 
@@ -97,7 +98,6 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           return current;
         }
         const next = [...current, { id: message.id, name: message.name || "لاعب" }];
-        broadcast({ type: "roster", players: next });
         return next;
       });
     }
