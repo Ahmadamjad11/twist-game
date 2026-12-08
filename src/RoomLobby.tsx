@@ -62,7 +62,8 @@ export default function RoomLobby({ open, nickname, onClose, makeRound, onStart,
   }, []);
 
   useEffect(() => {
-    if (!gameResult || !role || !code) return;
+    if (!gameResult) { sentResultRef.current = ""; return; }
+    if (!role || !code) return;
     const key = `${code}:${gameResult.score}:${gameResult.correct}`;
     if (sentResultRef.current === key) return;
     sentResultRef.current = key;
