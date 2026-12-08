@@ -8,11 +8,13 @@ type Challenge = {
   answer: number;
   seconds: number;
   note: string;
-  kind?: "reaction";
+  kind?: "reaction" | "memory";
+  memorySequence?: string[];
 };
 
 const challengeBank: Challenge[] = [
   { category: "رد فعل", title: "لا ترمش!", prompt: "استنى الإشارة واضغط بأسرع ما يمكن.", options: [], answer: 0, seconds: 15, note: "كل ما كانت استجابتك أسرع، نقاطك أعلى.", kind: "reaction" },
+  { category: "ذاكرة", title: "رتّبها من ذاكرتك", prompt: "احفظ الرموز بالترتيب، وبعدها أعد ترتيبها كما ظهرت.", options: ["🍋", "🚀", "🐼", "🎈"], answer: 0, seconds: 20, note: "الذاكرة القوية تلتقط الترتيب، مش الرموز بس.", kind: "memory", memorySequence: ["🍋", "🚀", "🐼", "🎈"] },
   { category: "معلومات عامة", title: "تسخين سريع", prompt: "أي كوكب يُعرف بالكوكب الأحمر؟", options: ["الزهرة", "المريخ", "زحل", "عطارد"], answer: 1, seconds: 15, note: "المريخ يبدو أحمر بسبب أكاسيد الحديد على سطحه." },
   { category: "منطق", title: "فكّر فيها", prompt: "معك 3 تفاحات، أخذتَ منها 2. كم تفاحة أصبحت معك؟", options: ["1", "2", "3", "5"], answer: 1, seconds: 15, note: "أخذت تفاحتين، إذن معك تفاحتان." },
   { category: "ملاحظة", title: "عين الصقر", prompt: "أي رمز مختلف عن البقية؟", options: ["🔵", "🔵", "🟣", "🔵"], answer: 2, seconds: 12, note: "الدائرة البنفسجية هي المختلفة." },
@@ -68,8 +70,13 @@ function createRound(): Challenge[] {
     let index = pool.findIndex((item) => item.category !== previousCategory);
     if (index === -1) index = 0;
     const chosen = pool.splice(index, 1)[0];
-    const options = shuffle(chosen.options);
-    picked.push({ ...chosen, options, answer: options.indexOf(chosen.options[chosen.answer]) });
+    if (chosen.kind === "memory") {
+      const sequence = shuffle(chosen.memorySequence ?? chosen.options);
+      picked.push({ ...chosen, memorySequence: sequence, options: shuffle(sequence), answer: 0 });
+    } else {
+      const options = shuffle(chosen.options);
+      picked.push({ ...chosen, options, answer: options.indexOf(chosen.options[chosen.answer]) });
+    }
   }
   return picked;
 }
@@ -86,6 +93,8 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [reactionPhase, setReactionPhase] = useState<"idle" | "waiting" | "ready">("idle");
   const [reactionStartedAt, setReactionStartedAt] = useState(0);
+  const [memoryVisible, setMemoryVisible] = useState(true);
+  const [memoryOrder, setMemoryOrder] = useState<string[]>([]);
   const [highScore, setHighScore] = useState(() => {
     try { return Number(localStorage.getItem("twist-high-score") || 0); }
     catch { return 0; }
@@ -95,6 +104,7 @@ export default function App() {
   const total = results.reduce((sum, item) => sum + item.points, 0);
   const answered = selected !== null;
   const isReaction = current?.kind === "reaction";
+  const isMemory = current?.kind === "memory";
   const isTwistChallenge = round === twistRound && twistRule !== null;
   const isUntimed = isTwistChallenge && twistRule?.type === "no-timer";
   const firstOptionLocked = isTwistChallenge && twistRule?.type === "ban-first";
@@ -112,6 +122,14 @@ export default function App() {
     setResults((items) => [...items, { correct: false, points: 0, choice: -1, challenge: current }]);
     setSelected(-1);
   }, [screen, remaining, answered, current, isUntimed, isReaction]);
+
+  useEffect(() => {
+    if (screen !== "game" || !isMemory || answered) return;
+    setMemoryOrder([]);
+    setMemoryVisible(true);
+    const timeout = window.setTimeout(() => setMemoryVisible(false), 2800);
+    return () => window.clearTimeout(timeout);
+  }, [screen, round, isMemory, answered]);
 
   useEffect(() => {
     if (screen !== "game" || !isReaction || answered) return;
@@ -152,9 +170,11 @@ export default function App() {
     setSelected(null);
     setReactionPhase("idle");
     setReactionStartedAt(0);
+    setMemoryVisible(true);
+    setMemoryOrder([]);
     setRemaining(nextChallenges[0].seconds);
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && challenge.kind !== "reaction" && (nextRule.type !== "ban-first" || challenge.answer !== 0));
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && challenge.kind !== "reaction" && challenge.kind !== "memory" && (nextRule.type !== "ban-first" || challenge.answer !== 0));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
     setTwistRule(nextRule);
     setTwistRound(selectedTwist?.index ?? 4);
@@ -181,6 +201,21 @@ export default function App() {
     const elapsed = Math.max(0, Math.round(performance.now() - reactionStartedAt));
     const points = elapsed <= 200 ? 140 : elapsed <= 300 ? 120 : elapsed <= 400 ? 100 : elapsed <= 550 ? 80 : elapsed <= 750 ? 60 : 40;
     setResults((items) => [...items, { correct: true, points, choice: 0, challenge: current, detail: `زمن استجابتك: ${elapsed} ملّي ثانية.` }]);
+    setSelected(0);
+  }
+
+  function chooseMemorySymbol(symbol: string) {
+    if (!isMemory || answered || memoryVisible || memoryOrder.includes(symbol) || memoryOrder.length >= 4) return;
+    setMemoryOrder((items) => [...items, symbol]);
+  }
+
+  function submitMemory() {
+    if (!isMemory || answered || memoryVisible || memoryOrder.length !== 4) return;
+    const sequence = current.memorySequence ?? [];
+    const correctPositions = memoryOrder.reduce((count, symbol, index) => count + (symbol === sequence[index] ? 1 : 0), 0);
+    const points = correctPositions * 35;
+    const detail = `رتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من 4 بمكانها الصحيح.`;
+    setResults((items) => [...items, { correct: correctPositions === 4, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
   }
 
@@ -221,7 +256,18 @@ export default function App() {
           {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
           <div className="round-kicker">{current.title}</div>
           <h2>{current.prompt}</h2>
-          {isReaction ? <div className="reaction-area">
+          {isMemory ? <div className="memory-area">
+            {memoryVisible ? <>
+              <p className="memory-instruction">احفظ الترتيب قبل ما يختفي!</p>
+              <div className="memory-sequence">{(current.memorySequence ?? []).map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>)}</div>
+              <p className="reaction-hint">الرموز رح تختفي بعد لحظات… ركّز!</p>
+            </> : <>
+              <p className="memory-instruction">هسا دورك! اختَر الرموز بنفس الترتيب</p>
+              <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>) : <small>اختياراتك رح تظهر هون</small>}</div>
+              <div className="memory-options">{current.options.map((symbol) => <button key={symbol} onClick={() => chooseMemorySymbol(symbol)} disabled={answered || memoryOrder.includes(symbol)}>{symbol}</button>)}</div>
+              <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة الترتيب</button><button onClick={submitMemory} disabled={answered || memoryOrder.length !== 4}>تأكيد الترتيب</button></div>
+            </>}
+          </div> : isReaction ? <div className="reaction-area">
             <button className={`reaction-target ${reactionPhase === "ready" ? "reaction-ready" : ""}`} onClick={tapReaction} disabled={answered}>
               {answered ? (selected === -1 ? "فاتتك الإشارة!" : "تم الضغط!") : reactionPhase === "ready" ? "اضغط الآن!" : "لا تضغط… استنى الأخضر"}
             </button>
@@ -235,8 +281,8 @@ export default function App() {
             })}
           </div>}
           {answered && <div className={selected !== -1 ? "feedback good" : "feedback"}>
-            <strong>{isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
-            <span>{isReaction ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
+            <strong>{isMemory ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
+            <span>{isMemory || isReaction ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
           </div>}
         </article>
         <div className="game-foot"><span>النقاط الحالية</span><strong>{total}</strong></div>
@@ -247,7 +293,7 @@ export default function App() {
         <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
         <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140 + (twistRule?.type === "double" ? 140 : 0)} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
-        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind === "reaction" ? (item.detail ?? "اختبار رد الفعل") : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
+        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind === "reaction" || item.challenge.kind === "memory" ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
         <div className="result-actions"><button onClick={startGame}>جولة جديدة ↻</button><button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
