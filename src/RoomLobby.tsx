@@ -3,7 +3,8 @@ import Peer, { type DataConnection } from "peerjs";
 import type { Challenge, TwistRule } from "./App";
 
 type RoomStartPayload = { challenges: Challenge[]; twistRule: TwistRule; twistRound: number };
-type Player = { id: string; name: string; score?: number; finished?: boolean };
+export type RoomPlayer = { id: string; name: string; score?: number; correct?: number; finished?: boolean };
+type Player = RoomPlayer;
 type Message =
   | { type: "join"; id: string; name: string }
   | { type: "welcome"; id: string; name: string; players: Player[] }
@@ -20,6 +21,7 @@ type Props = {
   makeRound: () => RoomStartPayload;
   onStart: (payload: RoomStartPayload) => void;
   gameResult: { score: number; correct: number } | null;
+  onLeaderboard: (players: RoomPlayer[]) => void;
 };
 
 export default function RoomLobby({ open, nickname, onClose, makeRound, onStart, gameResult }: Props) {
@@ -57,6 +59,8 @@ export default function RoomLobby({ open, nickname, onClose, makeRound, onStart,
     sentResultRef.current = "";
   }
 
+  useEffect(() => { onLeaderboard(players); }, [players, onLeaderboard]);
+
   useEffect(() => () => {
     connectionsRef.current.forEach((connection) => connection.close());
     peerRef.current?.destroy();
@@ -71,7 +75,7 @@ export default function RoomLobby({ open, nickname, onClose, makeRound, onStart,
     const name = nickname.trim() || "لاعب";
     if (role === "host") {
       setPlayers((current) => {
-        const next = current.map((player) => player.id === id ? { ...player, score: gameResult.score, correct: gameResult.correct, finished: true } as Player : player);
+        const next = current.map((player) => player.id === id ? { ...player, score: gameResult.score, correct: gameResult.correct, finished: true } : player);
         const ranked = [...next].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
         broadcast({ type: "leaderboard", players: ranked });
         return ranked;
@@ -100,7 +104,7 @@ export default function RoomLobby({ open, nickname, onClose, makeRound, onStart,
     }
     if (message.type === "result") {
       setPlayers((current) => {
-        const next = current.map((player) => player.id === message.id ? { ...player, name: message.name, score: message.score, finished: true } : player);
+        const next = current.map((player) => player.id === message.id ? { ...player, name: message.name, score: message.score, correct: message.correct, finished: true } : player);
         const ranked = [...next].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
         broadcast({ type: "leaderboard", players: ranked });
         return ranked;
