@@ -24,3 +24,10 @@ footer{max-width:1100px;margin:60px auto 0;display:flex;justify-content:space-be
 .review-row strong{font-size:12px;color:#e2e8f0}
 .review-row small{font-size:10px;color:#8f9abb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .review-row b{font-size:12px;color:#fbbf24}
+
+
+.twist-announcement{display:flex;flex-direction:column;gap:5px;margin-top:20px;padding:15px 17px;text-align:right;border:1px solid #fbbf2470;border-radius:15px;background:linear-gradient(110deg,#fbbf241c,#8b5cf622);box-shadow:0 8px 28px #0002}
+.twist-announcement span{font-size:11px;font-weight:800;color:#67e8f9;letter-spacing:.3px}
+.twist-announcement strong{font-size:19px;color:#fbbf24}
+.twist-announcement small{font-size:12px;line-height:1.8;color:#d5dcf2}
+.option-button.option-locked{opacity:.35;border-style:dashed;border-color:#fb7185;color:#fda4af;text-decoration:line-through}
