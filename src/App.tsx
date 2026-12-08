@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import RoomLobby, { type RoomPlayer, type RoomStartPayload } from "./RoomLobby";
 
-type Challenge = {
+export type Challenge = {
   category: string;
   title: string;
   prompt: string;
@@ -38,7 +39,7 @@ const challengeBank: Challenge[] = [
   { category: "حساب", title: "آخر عملية", prompt: "كم يساوي نصف 80 زائد 10؟", options: ["40", "45", "50", "60"], answer: 2, seconds: 12, note: "نصف 80 هو 40، زائد 10 يساوي 50." }
 ];
 
-type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
+export type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
 
 const twistRules: TwistRule[] = [
   { id: "double", title: "دبل النقاط!", description: "هذا التحدي بنقاط مضاعفة. ركّز وخذ الـ 200 نقطة!", type: "double" },
@@ -86,7 +87,9 @@ function createRound(): Challenge[] {
 
 export default function App() {
   const [nickname, setNickname] = useState("");
-  const [screen, setScreen] = useState<"home" | "game" | "results">("home");
+  const [screen, setScreen] = useState<"home" | "game" | "results" | "rooms">("home");
+  const [roomResult, setRoomResult] = useState<{ score: number; correct: number } | null>(null);
+  const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
   const [roundChallenges, setRoundChallenges] = useState<Challenge[]>(() => createRound());
   const [round, setRound] = useState(0);
   const [remaining, setRemaining] = useState(15);
@@ -173,13 +176,26 @@ export default function App() {
   }, [screen, answered, round, roundChallenges]);
 
   useEffect(() => {
+    if (screen !== "results") return;
+    setRoomResult({ score: total, correct: results.filter((item) => item.correct).length });
+  }, [screen, total, results]);
+
+  useEffect(() => {
     if (screen !== "results" || total <= highScore) return;
     setHighScore(total);
     try { localStorage.setItem("twist-high-score", String(total)); } catch { /* storage may be unavailable */ }
   }, [screen, total, highScore]);
 
-  function startGame() {
+  function makeRoomRound(): RoomStartPayload {
     const nextChallenges = createRound();
+    const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && challenge.kind !== "reaction" && challenge.kind !== "memory" && challenge.kind !== "drawing" && (nextRule.type !== "ban-first" || challenge.answer !== 0));
+    const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
+    return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
+  }
+
+  function startGame(roomPayload?: RoomStartPayload) {
+    const nextChallenges = roomPayload?.challenges ?? createRound();
     setRoundChallenges(nextChallenges);
     setRound(0);
     setResults([]);
@@ -190,11 +206,10 @@ export default function App() {
     setMemoryOrder([]);
     setDrawingStrokes(0);
     setRemaining(nextChallenges[0].seconds);
-    const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && challenge.kind !== "reaction" && challenge.kind !== "memory" && challenge.kind !== "drawing" && (nextRule.type !== "ban-first" || challenge.answer !== 0));
-    const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
-    setTwistRule(nextRule);
-    setTwistRound(selectedTwist?.index ?? 4);
+    const generated = roomPayload ?? makeRoomRound();
+    setTwistRule(generated.twistRule);
+    setTwistRound(generated.twistRound);
+    setRoomResult(null);
     setScreen("game");
   }
 
@@ -308,7 +323,8 @@ export default function App() {
         <div className="play-panel">
           <label htmlFor="nickname">شو بنناديك؟</label>
           <input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="اكتب اسمك المستعار" maxLength={18} />
-          <button onClick={startGame}>ابدأ اللعب <span>←</span></button>
+          <button onClick={() => startGame()}>ابدأ اللعب الفردي <span>←</span></button>
+          <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}>العب مع أصحابك 👥</button>
           <div className="panel-foot">🎯 10 تحديات عشوائية · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
           {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
         </div>
@@ -366,10 +382,12 @@ export default function App() {
         <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
         <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140 + (twistRule?.type === "double" ? 140 : 0)} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
+        {roomPlayers.length > 1 && <div className="room-results"><h3>🏆 ترتيب الغرفة</h3>{[...roomPlayers].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((player, index) => <div className="room-result-row" key={player.id}><strong>{index + 1}. {player.name}</strong><span>{player.finished ? `${player.score ?? 0} نقطة` : "لم ينهِ الجولة بعد"}</span></div>)}</div>}
         <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind === "reaction" || item.challenge.kind === "memory" || item.challenge.kind === "drawing" ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
         <div className="result-actions"><button onClick={startGame}>جولة جديدة ↻</button><button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
+      <RoomLobby open={screen === "rooms"} nickname={nickname} onClose={() => setScreen("home")} makeRound={makeRoomRound} onStart={(payload) => startGame(payload)} gameResult={roomResult} onLeaderboard={setRoomPlayers} />
       <footer>TWIST © {new Date().getFullYear()} <span>كل ثانية بتفرق.</span></footer>
     </main>
   );
