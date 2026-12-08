@@ -10,7 +10,7 @@ type Challenge = {
   note: string;
 };
 
-const challenges: Challenge[] = [
+const challengeBank: Challenge[] = [
   { category: "معلومات عامة", title: "تسخين سريع", prompt: "أي كوكب يُعرف بالكوكب الأحمر؟", options: ["الزهرة", "المريخ", "زحل", "عطارد"], answer: 1, seconds: 15, note: "المريخ يبدو أحمر بسبب أكاسيد الحديد على سطحه." },
   { category: "منطق", title: "فكّر فيها", prompt: "معك 3 تفاحات، أخذتَ منها 2. كم تفاحة أصبحت معك؟", options: ["1", "2", "3", "5"], answer: 1, seconds: 15, note: "أخذت تفاحتين، إذن معك تفاحتان." },
   { category: "ملاحظة", title: "عين الصقر", prompt: "أي رمز مختلف عن البقية؟", options: ["🔵", "🔵", "🟣", "🔵"], answer: 2, seconds: 12, note: "الدائرة البنفسجية هي المختلفة." },
@@ -20,21 +20,63 @@ const challenges: Challenge[] = [
   { category: "معلومات عامة", title: "معلومة على السريع", prompt: "كم عدد أضلاع الشكل السداسي؟", options: ["5", "6", "7", "8"], answer: 1, seconds: 12, note: "السداسي له ستة أضلاع." },
   { category: "ألغاز", title: "لغز صغير", prompt: "شيء كلما أخذت منه كبر، ما هو؟", options: ["العمر", "الحفرة", "الظل", "الصوت"], answer: 1, seconds: 18, note: "كلما أخذت من الحفرة تراباً أصبحت أكبر." },
   { category: "سرعة", title: "اختيار سريع", prompt: "أي رقم هو الأكبر؟", options: ["0.8", "0.08", "0.88", "0.808"], answer: 2, seconds: 10, note: "0.88 هو الأكبر." },
-  { category: "معلومات عامة", title: "التحدي الأخير", prompt: "ما عاصمة اليابان؟", options: ["سيول", "بكين", "طوكيو", "بانكوك"], answer: 2, seconds: 15, note: "طوكيو هي عاصمة اليابان." }
+  { category: "معلومات عامة", title: "عاصمة اليابان", prompt: "ما عاصمة اليابان؟", options: ["سيول", "بكين", "طوكيو", "بانكوك"], answer: 2, seconds: 15, note: "طوكيو هي عاصمة اليابان." },
+  { category: "علوم", title: "مختبر TWIST", prompt: "أي غاز تمتصه النباتات من الهواء؟", options: ["الأكسجين", "ثاني أكسيد الكربون", "الهيليوم", "النيتروجين"], answer: 1, seconds: 16, note: "تستخدم النباتات ثاني أكسيد الكربون في البناء الضوئي." },
+  { category: "جغرافيا", title: "على الخريطة", prompt: "أي من هذه الدول تقع في قارة أفريقيا؟", options: ["تونس", "النرويج", "اليابان", "كندا"], answer: 0, seconds: 15, note: "تونس تقع في شمال أفريقيا." },
+  { category: "حساب", title: "احسبها بسرعة", prompt: "إذا كان معك 50 ديناراً ودفعت 17، كم يتبقى؟", options: ["23", "33", "37", "43"], answer: 1, seconds: 12, note: "50 ناقص 17 يساوي 33." },
+  { category: "ألغاز", title: "لغز الوقت", prompt: "كم شهر في السنة يحتوي على 28 يوماً؟", options: ["شهر واحد", "شهران", "6 أشهر", "كل الشهور"], answer: 3, seconds: 15, note: "كل شهور السنة فيها 28 يوماً على الأقل." },
+  { category: "معلومات عامة", title: "من عالم الحيوان", prompt: "ما أسرع حيوان بري؟", options: ["الأسد", "الفهد", "الحصان", "الغزال"], answer: 1, seconds: 14, note: "الفهد هو أسرع حيوان بري." },
+  { category: "ملاحظة", title: "لا تستعجل", prompt: "أي كلمة مكتوبة بشكل مختلف؟", options: ["مفاجأة", "مفاجأة", "مفاجاه", "مفاجأة"], answer: 2, seconds: 12, note: "الخيار الثالث ينتهي بألف من دون همزة." },
+  { category: "علوم", title: "سؤال فضائي", prompt: "ما النجم الأقرب إلى الأرض؟", options: ["الشمس", "الشعرى اليمانية", "سيريوس", "النجم القطبي"], answer: 0, seconds: 14, note: "الشمس هي أقرب نجم إلى الأرض." },
+  { category: "جغرافيا", title: "محيطات العالم", prompt: "ما أكبر محيط على كوكب الأرض؟", options: ["الأطلسي", "الهندي", "الهادئ", "المتجمد الشمالي"], answer: 2, seconds: 14, note: "المحيط الهادئ هو الأكبر مساحة." },
+  { category: "منطق", title: "انتبه للصياغة", prompt: "في سباق، تجاوزت الشخص الذي في المركز الثاني. بأي مركز أصبحت؟", options: ["الأول", "الثاني", "الثالث", "الرابع"], answer: 1, seconds: 15, note: "أخذت مكان صاحب المركز الثاني، فأصبحت ثانياً." },
+  { category: "حساب", title: "آخر عملية", prompt: "كم يساوي نصف 80 زائد 10؟", options: ["40", "45", "50", "60"], answer: 2, seconds: 12, note: "نصف 80 هو 40، زائد 10 يساوي 50." }
 ];
 
-type Result = { correct: boolean; points: number; choice: number; };
+type Result = {
+  correct: boolean;
+  points: number;
+  choice: number;
+  challenge: Challenge;
+};
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function createRound(): Challenge[] {
+  const pool = shuffle(challengeBank);
+  const picked: Challenge[] = [];
+  while (picked.length < 10 && pool.length > 0) {
+    const previousCategory = picked[picked.length - 1]?.category;
+    let index = pool.findIndex((item) => item.category !== previousCategory);
+    if (index === -1) index = 0;
+    const chosen = pool.splice(index, 1)[0];
+    const options = shuffle(chosen.options);
+    picked.push({ ...chosen, options, answer: options.indexOf(chosen.options[chosen.answer]) });
+  }
+  return picked;
+}
 
 export default function App() {
   const [nickname, setNickname] = useState("");
   const [screen, setScreen] = useState<"home" | "game" | "results">("home");
+  const [roundChallenges, setRoundChallenges] = useState<Challenge[]>(() => createRound());
   const [round, setRound] = useState(0);
-  const [remaining, setRemaining] = useState(challenges[0].seconds);
+  const [remaining, setRemaining] = useState(15);
   const [results, setResults] = useState<Result[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
-  const [highScore, setHighScore] = useState(() => Number(localStorage.getItem("twist-high-score") || 0));
+  const [highScore, setHighScore] = useState(() => {
+    try { return Number(localStorage.getItem("twist-high-score") || 0); }
+    catch { return 0; }
+  });
 
-  const current = challenges[round];
+  const current = roundChallenges[round];
   const total = results.reduce((sum, item) => sum + item.points, 0);
   const answered = selected !== null;
 
@@ -48,29 +90,38 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== "game" || remaining !== 0 || answered) return;
-    setResults((items) => [...items, { correct: false, points: 0, choice: -1 }]);
+    setResults((items) => [...items, { correct: false, points: 0, choice: -1, challenge: current }]);
     setSelected(-1);
-  }, [screen, remaining, answered]);
+  }, [screen, remaining, answered, current]);
 
   useEffect(() => {
     if (screen !== "game" || !answered) return;
     const timeout = window.setTimeout(() => {
-      if (round === challenges.length - 1) {
+      if (round === roundChallenges.length - 1) {
         setScreen("results");
       } else {
-        setRound((value) => value + 1);
-        setRemaining(challenges[round + 1].seconds);
+        const nextRound = round + 1;
+        setRound(nextRound);
+        setRemaining(roundChallenges[nextRound].seconds);
         setSelected(null);
       }
-    }, 1100);
+    }, 1200);
     return () => window.clearTimeout(timeout);
-  }, [screen, answered, round]);
+  }, [screen, answered, round, roundChallenges]);
+
+  useEffect(() => {
+    if (screen !== "results" || total <= highScore) return;
+    setHighScore(total);
+    try { localStorage.setItem("twist-high-score", String(total)); } catch { /* storage may be unavailable */ }
+  }, [screen, total, highScore]);
 
   function startGame() {
+    const nextChallenges = createRound();
+    setRoundChallenges(nextChallenges);
     setRound(0);
     setResults([]);
     setSelected(null);
-    setRemaining(challenges[0].seconds);
+    setRemaining(nextChallenges[0].seconds);
     setScreen("game");
   }
 
@@ -79,26 +130,16 @@ export default function App() {
     const correct = index === current.answer;
     const timeBonus = correct ? Math.round((remaining / current.seconds) * 40) : 0;
     const points = correct ? 100 + timeBonus : 0;
-    setResults((items) => [...items, { correct, points, choice: index }]);
+    setResults((items) => [...items, { correct, points, choice: index, challenge: current }]);
     setSelected(index);
   }
-
-  function finishRound() {
-    const finalScore = total;
-    if (finalScore > highScore) {
-      setHighScore(finalScore);
-      localStorage.setItem("twist-high-score", String(finalScore));
-    }
-  }
-
-  useEffect(() => {
-    if (screen === "results") finishRound();
-  }, [screen]);
 
   function backHome() {
     setScreen("home");
     setSelected(null);
   }
+
+  if (!current && screen === "game") return <main className="app-shell">جارٍ تجهيز التحديات…</main>;
 
   return (
     <main className="app-shell">
@@ -116,17 +157,17 @@ export default function App() {
           <label htmlFor="nickname">شو بنناديك؟</label>
           <input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="اكتب اسمك المستعار" maxLength={18} />
           <button onClick={startGame}>ابدأ اللعب <span>←</span></button>
-          <div className="panel-foot">🎯 10 تحديات · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
+          <div className="panel-foot">🎯 10 تحديات عشوائية · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
           {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
         </div>
         <div className="challenge-types"><span>🧠 معلومات</span><span>⚡ سرعة</span><span>👀 ملاحظة</span><span>🧩 ألغاز</span><span>🌍 جغرافيا</span></div>
       </section>}
 
       {screen === "game" && <section className="game-wrap">
-        <div className="game-heading"><span>أهلاً {nickname.trim() || "يا بطل"} 👋</span><span>التحدي {round + 1} / {challenges.length}</span></div>
-        <div className="progress-track"><div className="progress-fill" style={{ width: `${((round + 1) / challenges.length) * 100}%` }} /></div>
+        <div className="game-heading"><span>أهلاً {nickname.trim() || "يا بطل"} 👋</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
+        <div className="progress-track"><div className="progress-fill" style={{ width: `${((round + 1) / roundChallenges.length) * 100}%` }} /></div>
         <article className="challenge-card">
-          <div className="challenge-meta"><span className="category-pill">{current.category}</span><span className={remaining <= 5 ? "timer danger" : "timer"}>⏱ {remaining} ثانية</span></div>
+          <div className="challenge-meta"><span className="category-pill">تحدي مفاجأة</span><span className={remaining <= 5 ? "timer danger" : "timer"}>⏱ {remaining} ثانية</span></div>
           <div className="round-kicker">{current.title}</div>
           <h2>{current.prompt}</h2>
           <div className="options-grid">
@@ -134,7 +175,7 @@ export default function App() {
               let state = "";
               if (answered && index === current.answer) state = " correct";
               else if (answered && index === selected) state = " wrong";
-              return <button key={option} className={`option-button${state}`} onClick={() => chooseOption(index)} disabled={answered}>{option}</button>;
+              return <button key={`${index}-${option}`} className={`option-button${state}`} onClick={() => chooseOption(index)} disabled={answered}>{option}</button>;
             })}
           </div>
           {answered && <div className={selected === current.answer ? "feedback good" : "feedback"}>
@@ -148,9 +189,10 @@ export default function App() {
       {screen === "results" && <section className="results-wrap">
         <div className="eyebrow"><span className="pulse" /> خلصت الجولة!</div>
         <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
-        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {challenges.length * 140} نقطة</small></div>
-        <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>إجابات خاطئة</span></div><div><strong>{highScore}</strong><span>أفضل نتيجة</span></div></div>
-        <div className="result-actions"><button onClick={startGame}>العب مرة ثانية ↻</button><button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
+        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140} نقطة</small></div>
+        <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
+        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.prompt}</small></div><b>{item.points}</b></div>)}</div>
+        <div className="result-actions"><button onClick={startGame}>جولة جديدة ↻</button><button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
       <footer>TWIST © {new Date().getFullYear()} <span>كل ثانية بتفرق.</span></footer>
