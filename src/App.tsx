@@ -191,7 +191,7 @@ export default function App() {
         <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
         <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {roundChallenges.length * 140} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
-        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.prompt}</small></div><b>{item.points}</b></div>)}</div>
+        <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.prompt} · الصحيح: {item.challenge.options[item.challenge.answer]}</small></div><b>{item.points}</b></div>)}</div>
         <div className="result-actions"><button onClick={startGame}>جولة جديدة ↻</button><button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
