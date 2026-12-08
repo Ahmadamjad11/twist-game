@@ -102,14 +102,14 @@ function loadApprovedChallenges(): Challenge[] {
   }
 }
 
-function createRound(): Challenge[] {
+function createRound(count = 10): Challenge[] {
   const custom = loadApprovedChallenges();
-  const unique = [...challengeBank, ...custom].filter((item, index, items) => items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
+  const unique = [...challengeBank, ...custom].filter((item, index, items) => item.kind !== "drawing" && items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
   const pool = shuffle(unique);
   const picked: Challenge[] = [];
   // Guarantee several non-quiz mechanics in every round instead of relying on pure luck.
-  const featured = shuffle(pool.filter((item) => Boolean(item.kind))).slice(0, 4);
-  while (picked.length < 10 && pool.length > 0) {
+  const featured = shuffle(pool.filter((item) => Boolean(item.kind))).slice(0, Math.min(4, count));
+  while (picked.length < count && pool.length > 0) {
     const previousCategory = picked[picked.length - 1]?.category;
     let index = -1;
     if (picked.length < featured.length) {
@@ -136,6 +136,7 @@ function createRound(): Challenge[] {
 
 export default function App() {
   const [nickname, setNickname] = useState("");
+  const [matchLength, setMatchLength] = useState<5 | 10 | 15>(10);
   const [screen, setScreen] = useState<"home" | "game" | "results" | "rooms" | "studio">("home");
   const [roomResult, setRoomResult] = useState<{ score: number; correct: number } | null>(null);
   const [roomMode, setRoomMode] = useState(false);
@@ -258,8 +259,8 @@ export default function App() {
     try { localStorage.setItem("twist-high-score", String(total)); } catch { /* storage may be unavailable */ }
   }, [screen, total, highScore]);
 
-  function makeRoomRound(): RoomStartPayload {
-    const nextChallenges = createRound();
+  function makeRoomRound(count = 10): RoomStartPayload {
+    const nextChallenges = createRound(count);
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
     const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && !challenge.kind && (nextRule.type !== "ban-first" || challenge.answer !== 0));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
@@ -267,7 +268,7 @@ export default function App() {
   }
 
   function startGame(roomPayload?: RoomStartPayload) {
-    const generated = roomPayload ?? makeRoomRound();
+    const generated = roomPayload ?? makeRoomRound(matchLength);
     setRoomMode(Boolean(roomPayload));
     const nextChallenges = generated.challenges;
     setRoundChallenges(nextChallenges);
@@ -441,10 +442,16 @@ export default function App() {
         <div className="play-panel">
           <label htmlFor="nickname">شو بنناديك؟</label>
           <input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="اكتب اسمك المستعار" maxLength={18} />
+          <label className="match-length-label">اختار طول المباراة</label>
+          <div className="match-lengths" role="group" aria-label="طول المباراة">
+            <button type="button" className={matchLength === 5 ? "active" : ""} onClick={() => setMatchLength(5)}><strong>سريعة</strong><small>5 تحديات</small></button>
+            <button type="button" className={matchLength === 10 ? "active" : ""} onClick={() => setMatchLength(10)}><strong>عادية</strong><small>10 تحديات</small></button>
+            <button type="button" className={matchLength === 15 ? "active" : ""} onClick={() => setMatchLength(15)}><strong>طويلة</strong><small>15 تحدياً</small></button>
+          </div>
           <button onClick={() => startGame()}>ابدأ اللعب الفردي <span>←</span></button>
           <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}>العب مع أصحابك 👥</button>
           <button className="home-studio-button" onClick={() => setScreen("studio")}>صمّم تحديك ✍️</button>
-          <div className="panel-foot">🎯 10 تحديات عشوائية · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
+          <div className="panel-foot">🎯 {matchLength} تحديات · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
           {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
         </div>
         <div className="challenge-types"><span>🧠 ذاكرة</span><span>⚡ رد فعل</span><span>🎨 رسم</span><span>✍️ كتابة</span><span>🔀 ترتيب</span><span>🎯 تقدير</span><span>👆 نقر سريع</span><span>🧩 ألغاز ومعلومات</span></div>
