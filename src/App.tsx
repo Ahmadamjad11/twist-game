@@ -217,7 +217,7 @@ export default function App() {
         <div className="game-heading"><span>أهلاً {nickname.trim() || "يا بطل"} 👋</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
         <div className="progress-track"><div className="progress-fill" style={{ width: `${((round + 1) / roundChallenges.length) * 100}%` }} /></div>
         <article className="challenge-card">
-          <div className="challenge-meta"><span className="category-pill">تحدي مفاجأة</span><span className={isUntimed ? "timer" : remaining <= 5 ? "timer danger" : "timer"}>{isUntimed ? "∞ بدون مؤقّت" : `⏱ ${remaining} ثانية`}</span></div>
+          <div className="challenge-meta"><span className="category-pill">تحدي مفاجأة</span><span className={isReaction ? "timer" : isUntimed ? "timer" : remaining <= 5 ? "timer danger" : "timer"}>{isReaction ? "⚡ انتبه للإشارة" : isUntimed ? "∞ بدون مؤقّت" : `⏱ ${remaining} ثانية`}</span></div>
           {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
           <div className="round-kicker">{current.title}</div>
           <h2>{current.prompt}</h2>
