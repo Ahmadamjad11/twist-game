@@ -195,7 +195,8 @@ export default function App() {
   }
 
   function startGame(roomPayload?: RoomStartPayload) {
-    const nextChallenges = roomPayload?.challenges ?? createRound();
+    const generated = roomPayload ?? makeRoomRound();
+    const nextChallenges = generated.challenges;
     setRoundChallenges(nextChallenges);
     setRound(0);
     setResults([]);
@@ -206,7 +207,6 @@ export default function App() {
     setMemoryOrder([]);
     setDrawingStrokes(0);
     setRemaining(nextChallenges[0].seconds);
-    const generated = roomPayload ?? makeRoomRound();
     setTwistRule(generated.twistRule);
     setTwistRound(generated.twistRound);
     setRoomResult(null);
