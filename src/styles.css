@@ -39,3 +39,19 @@ footer{max-width:1100px;margin:60px auto 0;display:flex;justify-content:space-be
 .reaction-target.reaction-ready{background:linear-gradient(145deg,#059669,#047857);border-color:#6ee7b7;color:#fff;box-shadow:0 0 0 5px #34d39922,0 0 38px #10b98166}
 .reaction-target:disabled{cursor:default;opacity:1}
 .reaction-hint{min-height:24px;margin:0;color:#aab4d7;font-size:13px;text-align:center}
+
+
+.memory-area{display:flex;flex-direction:column;align-items:center;gap:15px;margin-top:8px;padding:12px 4px 4px}
+.memory-instruction{margin:0;color:#dbe4ff;font-size:14px;font-weight:800;text-align:center}
+.memory-sequence,.memory-picked{display:flex;justify-content:center;align-items:center;gap:clamp(9px,3vw,18px);width:100%;min-height:88px;padding:14px 10px;border:1px solid #a78bfa55;border-radius:18px;background:linear-gradient(110deg,#8b5cf622,#22d3ee12)}
+.memory-sequence span,.memory-picked span{display:grid;place-items:center;width:clamp(48px,12vw,66px);height:clamp(48px,12vw,66px);border-radius:15px;background:#111a39;border:1px solid #ffffff24;font-size:clamp(27px,7vw,38px);box-shadow:0 8px 20px #0002}
+.memory-picked{border-style:dashed;border-color:#22d3ee55}
+.memory-picked small{color:#8793b5;font-size:12px}
+.memory-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+.memory-options button{min-height:65px;border-radius:14px;border:1px solid #ffffff24;background:#111a39;color:white;font-size:30px;cursor:pointer}
+.memory-options button:disabled{opacity:.28;cursor:default}
+.memory-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.memory-actions button{min-height:46px;border-radius:12px;border:1px solid #ffffff25;background:#ffffff10;color:#e2e8f0;font-size:12px;font-weight:800;cursor:pointer}
+.memory-actions button:last-child{background:linear-gradient(100deg,#22d3ee,#a78bfa);border:0;color:#10152f}
+.memory-actions button:disabled{opacity:.4;cursor:default}
+@media(max-width:420px){.memory-options{gap:7px}.memory-options button{min-height:58px;font-size:26px}.memory-sequence,.memory-picked{gap:7px}}
