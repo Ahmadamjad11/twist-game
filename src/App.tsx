@@ -274,7 +274,7 @@ export default function App() {
     if (screen !== "game" || !isMemory || answered) return;
     setMemoryOrder([]);
     setMemoryVisible(true);
-    const timeout = window.setTimeout(() => setMemoryVisible(false), 2800);
+    const timeout = window.setTimeout(() => setMemoryVisible(false), Math.max(2800, (current.memorySequence?.length ?? 4) * 750));
     return () => window.clearTimeout(timeout);
   }, [screen, round, isMemory, answered]);
 
@@ -397,12 +397,12 @@ export default function App() {
   }
 
   function submitMemory() {
-    if (!isMemory || answered || memoryVisible || memoryOrder.length !== sequence.length) return;
     const sequence = current.memorySequence ?? [];
+    if (!isMemory || answered || memoryVisible || memoryOrder.length !== sequence.length) return;
     const correctPositions = memoryOrder.reduce((count, symbol, index) => count + (symbol === sequence[index] ? 1 : 0), 0);
     const points = Math.round((correctPositions / sequence.length) * 140);
     const detail = `رتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من 4 بمكانها الصحيح.`;
-    setResults((items) => [...items, { correct: correctPositions === 4, points, choice: 0, challenge: current, detail }]);
+    setResults((items) => [...items, { correct: correctPositions === sequence.length, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
   }
 
@@ -604,7 +604,7 @@ export default function App() {
               <div className="memory-sequence">{(current.memorySequence ?? []).map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>)}</div>
               <p className="reaction-hint">الرموز رح تختفي بعد لحظات… ركّز!</p>
             </> : <>
-              <p className="memory-instruction">هسا دورك! اختَر الرموز بنفس الترتيب ({(current.memorySequence ?? []).length})</p>
+              <p className="memory-instruction">هسا دورك! اختَر الرموز بنفس الترتيب ({(current.memorySequence ?? []).length} رموز)</p>
               <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>) : <small>اختياراتك رح تظهر هون</small>}</div>
               <div className="memory-options">{current.options.map((symbol) => <button key={symbol} onClick={() => chooseMemorySymbol(symbol)} disabled={answered || memoryOrder.includes(symbol)}>{symbol}</button>)}</div>
               <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة الترتيب</button><button onClick={submitMemory} disabled={answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)}>تأكيد الترتيب</button></div>
