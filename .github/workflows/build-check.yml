@@ -23,3 +23,5 @@ jobs:
         run: npm install
       - name: TypeScript and production build
         run: npm run build
+
+# Re-run build after campaign syntax correction.
