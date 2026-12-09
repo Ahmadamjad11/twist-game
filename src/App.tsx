@@ -541,7 +541,7 @@ export default function App() {
           {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
         </div>
         <div className="challenge-types"><span>🧠 ذاكرة</span><span>⚡ رد فعل</span><span>🎨 رسم</span><span>✍️ كتابة</span><span>🔀 ترتيب</span><span>🎯 تقدير</span><span>👆 نقر سريع</span><span>🧩 ألغاز ومعلومات</span></div>
-        <div className="how-to-play"><h3>كيف بتلعب؟</h3><p>كل جولة فيها 10 تحديات مختلفة، ومعظمها بين 10 و30 ثانية.</p><p>الإجابة الصحيحة بتعطيك 100 نقطة، ومعها مكافأة وقت تصل إلى 40 نقطة.</p><p>انتبه لقرارات TWIST المفاجئة، ونافس أصحابك بالغرف الخاصة.</p></div>
+        <div className="how-to-play"><h3>كيف بتلعب؟</h3><p>اختار مباراة سريعة أو عادية أو طويلة؛ التحديات بتتبدل بين مهارات مختلفة، ومعظمها بين 10 و30 ثانية.</p><p>الإجابة الصحيحة بتعطيك 100 نقطة، ومعها مكافأة وقت تصل إلى 40 نقطة.</p><p>انتبه لقرارات TWIST المفاجئة، ونافس أصحابك بالغرف الخاصة.</p></div>
       </section>}
 
       {screen === "campaign" && <section className="campaign-screen">
