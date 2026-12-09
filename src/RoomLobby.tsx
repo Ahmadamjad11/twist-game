@@ -344,7 +344,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     const counts: Record<string, number> = {};
     Object.values(sabVotesRef.current).forEach(target => { counts[target] = (counts[target] ?? 0) + 1; });
     const totalCorrect = sabOutcomesRef.current.reduce((sum, value) => sum + value, 0);
-    const missionSuccess = totalCorrect >= Math.ceil(playersRef.current.length * 3 * 0.67);
+    const missionSuccess = totalCorrect >= playersRef.current.length * 3 - 2;
     const saboteurId = saboteurIdRef.current;
     const maxVotes = Math.max(0, ...Object.values(counts));
     const caught = (counts[saboteurId] ?? 0) > playersRef.current.length / 2;
@@ -843,11 +843,11 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           <div className="sab-top"><span>🧨 المخرّب السري</span><strong>{sabPhase === "mission" ? `تنفيذ المهمة: ${sabTimeLeft}ث` : sabPhase === "vote" ? `كشف المخرّب: ${sabTimeLeft}ث` : "انتهت المهمة"}</strong></div>
           {sabPhase === "mission" && <div className="sab-mission">
             <div className={sabIsSaboteur ? "sab-secret sab-danger" : "sab-secret"}>{sabIsSaboteur ? "🤫 أنت المخرّب! اختَر إجابات خاطئة وحاول تمريرها بدون ما تنكشف." : "🛡️ أنت من الفريق! اختَر الإجابات الصحيحة واكتشف مين بحاول يخرب المهمة."}</div>
-            <p>ثلاثة قرارات سرية لإنقاذ المركبة. النتائج تظهر كمجموعة بدون كشف اختيارات الأفراد.</p>
+            <p>ثلاثة قرارات سرية لإنقاذ المركبة. لازم تنجحوا بـ(عدد اللاعبين × 3 − 2) إجابة صحيحة. النتائج تظهر كمجموعة بدون كشف اختيارات الأفراد.</p>
             {sabTasks.map((task,index) => <div className="sab-question" key={task.prompt}><strong>{index+1}. {task.prompt}</strong><div>{task.options.map((option,optionIndex) => <button key={option} className={sabChoices[index] === optionIndex ? "selected" : ""} disabled={sabSubmitted} onClick={() => setSabChoices(current => current.map((value,i) => i === index ? optionIndex : value))}>{option}</button>)}</div></div>)}
             {!sabSubmitted ? <button className="sab-submit" onClick={submitSabMission} disabled={sabChoices.some(choice => choice < 0)}>تسليم قراراتي السرية</button> : <p className="liar-waiting">وصلت اختياراتك. استنى بقية الفريق…</p>}
           </div>}
-          {sabPhase === "vote" && <div className="sab-vote"><h3>{sabOutcomes.reduce((a,b)=>a+b,0) >= Math.ceil(players.length*3*0.67) ? "المهمة نجحت! 🎉" : "المهمة تخربت! 💥"}</h3><p>الإجابات الصحيحة: {sabOutcomes.map((count,index)=>`قرار ${index+1}: ${count}/${players.length}`).join(" · ")}. مين المخرّب؟</p><div className="sab-player-votes">{players.map(player => <button key={player.id} className={sabVote === player.id ? "selected" : ""} disabled={sabSubmitted} onClick={() => setSabVote(player.id)}>{player.name}</button>)}</div>{!sabSubmitted ? <button className="sab-submit" onClick={submitSabVote} disabled={!sabVote}>تأكيد التصويت</button> : <p className="liar-waiting">تم تسجيل صوتك بسرية…</p>}</div>}
+          {sabPhase === "vote" && <div className="sab-vote"><h3>{sabOutcomes.reduce((a,b)=>a+b,0) >= players.length*3-2 ? "المهمة نجحت! 🎉" : "المهمة تخربت! 💥"}</h3><p>الإجابات الصحيحة: {sabOutcomes.map((count,index)=>`قرار ${index+1}: ${count}/${players.length}`).join(" · ")}. مين المخرّب؟</p><div className="sab-player-votes">{players.map(player => <button key={player.id} className={sabVote === player.id ? "selected" : ""} disabled={sabSubmitted} onClick={() => setSabVote(player.id)}>{player.name}</button>)}</div>{!sabSubmitted ? <button className="sab-submit" onClick={submitSabVote} disabled={!sabVote}>تأكيد التصويت</button> : <p className="liar-waiting">تم تسجيل صوتك بسرية…</p>}</div>}
           {sabPhase === "results" && sabResults && <div className="sab-results"><h3>{sabResults.missionSuccess ? "الفريق أنقذ المهمة! 🚀" : "المخرّب نجح بالتخريب! 💣"}</h3><p>المخرّب كان <strong>{sabResults.saboteurName}</strong>.</p>{sabResults.rows.map(row => <div className="liar-result-row" key={row.id}><span>{row.saboteur ? "🧨" : "🛡️"} {row.name}</span><strong>{row.votes} صوت · +{row.points}</strong></div>)}<p className="liar-scoring-note">الفريق: +2 عند نجاح المهمة، +2 لمن كشف المخرّب. المخرّب: +5 إذا أفشل المهمة ولم يُكشف.</p><button onClick={cancelSaboteurGame}>العودة للغرفة</button></div>}
           {sabPhase !== "results" && role === "host" && <button className="room-back" onClick={cancelSaboteurGame}>إلغاء الجولة</button>}
         </div> : null}
