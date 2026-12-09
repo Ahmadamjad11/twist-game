@@ -250,6 +250,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
         setDrawImage(image);
         setDrawGuessText("");
         setDrawPhase("guess");
+      setDrawTimeLeft(25);
       } else {
         connectionsRef.current.get(guesserId)?.send({ type: "draw-assignment", image });
       }
@@ -622,8 +623,8 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     else broadcast({ type: "draw-image", ...entry });
   }
 
-  function submitDrawGuess() {
-    if (drawPhase !== "guess" || !drawGuessText.trim()) return;
+  function submitDrawGuess(force = false) {
+    if (drawPhase !== "guess" || (!drawGuessText.trim() && !force)) return;
     const guess = { id: peerRef.current?.id ?? "player", name: nickname.trim() || "لاعب", answer: drawGuessText.trim() };
     if (role === "host") recordDrawGuess(guess);
     else broadcast({ type: "draw-guess", ...guess });
@@ -644,6 +645,18 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
 
   useEffect(() => {
     if (drawPhase === "artist" && drawTimeLeft === 0) submitDrawing(true);
+  }, [drawPhase, drawTimeLeft]);
+
+  useEffect(() => {
+    if (drawPhase !== "guess") return;
+    const timer = window.setInterval(() => setDrawTimeLeft((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [drawPhase]);
+
+  useEffect(() => {
+    if (drawPhase !== "guess" || drawTimeLeft !== 0) return;
+    if (roleRef.current === "host") finishDrawRound(drawGuessesRef.current);
+    else submitDrawGuess(true);
   }, [drawPhase, drawTimeLeft]);
 
   useEffect(() => {
@@ -701,7 +714,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           {liarPhase !== "results" && role === "host" && <button className="room-back" onClick={cancelLiarGame}>إلغاء الجولة</button>}
         </div> : null}
         {liarPhase !== "lobby" ? null : drawRound && drawPhase !== "lobby" ? <div className="draw-game-panel">
-          <div className="draw-game-top"><span>🎨 الكل يرسم بنفس الوقت</span><small>{drawPhase === "artist" ? `باقي ${drawTimeLeft} ثانية` : drawPhase === "guess" ? "وصلتك رسمة مجهولة" : "تحدي جماعي"}</small></div>
+          <div className="draw-game-top"><span>🎨 الكل يرسم بنفس الوقت</span><small>{drawPhase === "artist" ? `باقي ${drawTimeLeft} ثانية` : drawPhase === "guess" ? `باقي ${drawTimeLeft} ثانية للتخمين` : "تحدي جماعي"}</small></div>
           {drawPhase === "artist" && <><h3>ارسم: <strong>{drawRound.word}</strong></h3><p>كل لاعب عنده كلمة سرية مختلفة. ارسمها خلال 30 ثانية بدون كتابة حروف!</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح</button><button onClick={() => submitDrawing()} disabled={!drawHasInk}>إرسال رسمتي</button></div></>}
           {drawPhase === "waiting" && <div className="draw-waiting"><p>وصل رسمك! جاري توزيع الرسومات عشوائياً بدون أسماء أصحابها…</p></div>}
           {drawPhase === "guess" && <><p>وصلتك رسمة لاعب آخر. شو الكلمة اللي رسمها؟</p><img className="draw-guess-image" src={drawImage} alt="رسمة مجهولة للتخمين" /><input className="draw-guess-input" value={drawGuessText} onChange={(event) => setDrawGuessText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submitDrawGuess(); }} placeholder="اكتب تخمينك هون" maxLength={50} /><button className="draw-guess-submit" onClick={submitDrawGuess} disabled={!drawGuessText.trim()}>تأكيد التخمين</button></>}
