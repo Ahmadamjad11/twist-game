@@ -540,7 +540,7 @@ export default function App() {
           <button className="home-studio-button" onClick={() => setScreen("studio")}><span>04</span><strong>اخترع مصيبة</strong><small>اصنع تحديك بنفسك</small><b>↗</b></button></div>
         <div className="challenge-types"><span>🎨 ارسم</span><span>🧠 تذكّر</span><span>⚡ تفاعل</span><span>🫨 ارتجل</span><span>🔀 رتّب</span><span>🎯 خمّن</span><span>👆 اكبس</span><span>🧩 فكّر</span></div>
         <div className="how-to-play"><b>قانون TWIST الوحيد</b><p>إذا حسّيت إنك فهمت اللعبة… غالباً التحدي الجاي رح يثبت العكس.</p></div>
-      </section>
+      </section>}
       {screen === "campaign" && <section className="campaign-screen">
         <div className="campaign-hero">
           <span className="campaign-kicker">TWIST ORIGINAL CAMPAIGN</span>
