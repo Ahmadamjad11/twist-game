@@ -132,7 +132,10 @@ function loadApprovedChallenges(): Challenge[] {
 function createRound(count = 10): Challenge[] {
   const custom = loadApprovedChallenges();
   const unique = [...challengeBank, ...custom].filter((item, index, items) => item.kind !== "drawing" && items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
-  const pool = shuffle(unique);
+  // The match should feel like a party-game sampler, not a quiz with occasional gimmicks.
+  const mechanics = shuffle(unique.filter((item) => Boolean(item.kind)));
+  const brainBreaks = shuffle(unique.filter((item) => !item.kind)).slice(0, Math.max(1, Math.floor(count * 0.2)));
+  const pool = shuffle([...mechanics, ...brainBreaks]);
   const picked: Challenge[] = [];
   // Guarantee several non-quiz mechanics in every round instead of relying on pure luck.
   const mechanicKinds = shuffle([...new Set(pool.map((item) => item.kind).filter((kind): kind is NonNullable<Challenge["kind"]> => Boolean(kind)))]);
