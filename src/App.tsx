@@ -401,7 +401,7 @@ export default function App() {
     if (!isMemory || answered || memoryVisible || memoryOrder.length !== sequence.length) return;
     const correctPositions = memoryOrder.reduce((count, symbol, index) => count + (symbol === sequence[index] ? 1 : 0), 0);
     const points = Math.round((correctPositions / sequence.length) * 140);
-    const detail = `ترتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من 4 بمكانها الصحيح.`;
+    const detail = `ترتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من ${sequence.length} بمكانها الصحيح.`;
     setResults((items) => [...items, { correct: correctPositions === sequence.length, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
   }
