@@ -299,17 +299,17 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     }
     // Find a complete one-to-one assignment. Every guesser must receive a
     // drawing from someone else and must not be the person who continued it.
-    const guessers = shuffle(ids);
+    const guessers = [...ids].sort(() => Math.random() - 0.5);
     const assignments: Record<string, string> = {};
     const usedOriginals = new Set<string>();
     function matchDrawing(index: number): boolean {
       if (index >= guessers.length) return true;
       const guesserId = guessers[index];
-      const candidates = shuffle(ids.filter((originalArtistId) =>
+      const candidates = ids.filter((originalArtistId) =>
         originalArtistId !== guesserId &&
         drawChainArtistsRef.current[originalArtistId] !== guesserId &&
         !usedOriginals.has(originalArtistId)
-      ));
+      ).sort(() => Math.random() - 0.5);
       for (const originalArtistId of candidates) {
         assignments[guesserId] = originalArtistId;
         usedOriginals.add(originalArtistId);
