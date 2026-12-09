@@ -74,6 +74,25 @@ const challengeBank: Challenge[] = [
   { category: "كتابة", title: "كلمة السر", prompt: "اكتب كلمة (مفاجأة) بشكل صحيح قبل انتهاء الوقت.", options: ["مفاجأة"], answer: 0, seconds: 15, note: "الكتابة الصحيحة: مفاجأة.", kind: "typing" },
   { category: "رد فعل", title: "لا تنخدع", prompt: "انتظر تحوّل اللوحة للأخضر واضغط فوراً، لا تستعجل!", options: [], answer: 0, seconds: 15, note: "كلما كان رد فعلك أسرع زادت نقاطك.", kind: "reaction" },
   { category: "سرعة", title: "اجمع أكبر عدد", prompt: "اضغط أكبر عدد ممكن من المرات خلال عشر ثوانٍ.", options: [], answer: 0, seconds: 10, note: "كل ضغطة صحيحة تضيف نقاطاً.", kind: "tap-count" },
+
+  { category: "ذاكرة", title: "خزنة بست خانات", prompt: "احفظ الرموز الستة بالترتيب. عند اختفائها أعد بناء الشفرة كاملة.", options: ["🧿", "🪙", "🧩", "🦊", "🔑", "🛸"], answer: 0, seconds: 23, note: "كل خانة صحيحة بمكانها تمنحك جزءاً من النقاط.", kind: "memory", memorySequence: ["🧿", "🪙", "🧩", "🦊", "🔑", "🛸"] },
+  { category: "ذاكرة", title: "إشارة الطوارئ", prompt: "راقب تسلسل الإشارات الخمس ثم أعده دون أخطاء.", options: ["🟥", "🟦", "🟨", "🟩", "🟪"], answer: 0, seconds: 21, note: "الترتيب أهم من السرعة.", kind: "memory", memorySequence: ["🟥", "🟦", "🟨", "🟩", "🟪"] },
+  { category: "ذاكرة", title: "شنطة المسافر", prompt: "تذكّر الأشياء الخمسة التي ظهرت، ثم أعد ترتيبها.", options: ["🧢", "📷", "🧴", "🕶️", "🧳"], answer: 0, seconds: 21, note: "كم غرضاً تذكرت في مكانه الصحيح؟", kind: "memory", memorySequence: ["🧢", "📷", "🧴", "🕶️", "🧳"] },
+  { category: "ذاكرة", title: "شفرة الوحش", prompt: "احفظ الشفرة الغريبة ذات الرموز الخمسة ثم أعدها.", options: ["🐙", "🍕", "🚁", "🎩", "🦖"], answer: 0, seconds: 21, note: "كل موقع صحيح يرفع نتيجتك.", kind: "memory", memorySequence: ["🐙", "🍕", "🚁", "🎩", "🦖"] },
+  { category: "ترتيب", title: "رتّب يوم الفوضى", prompt: "رتّب الأحداث من أول اليوم إلى آخره: النوم، الفطور، الاستيقاظ، العشاء، الغداء.", options: ["النوم", "الفطور", "الاستيقاظ", "العشاء", "الغداء"], answer: 0, seconds: 22, note: "الترتيب المنطقي: الاستيقاظ، الفطور، الغداء، العشاء، النوم.", kind: "sorting", memorySequence: ["الاستيقاظ", "الفطور", "الغداء", "العشاء", "النوم"] },
+  { category: "ترتيب", title: "سباق الأرقام", prompt: "رتّب الأرقام من الأصغر إلى الأكبر قبل انتهاء الوقت.", options: ["108", "9", "54", "27", "81"], answer: 0, seconds: 18, note: "الترتيب الصحيح: 9، 27، 54، 81، 108.", kind: "sorting", memorySequence: ["9", "27", "54", "81", "108"] },
+  { category: "ترتيب", title: "من المطبخ للطاولة", prompt: "رتّب الخطوات المنطقية لتحضير الشاي.", options: ["صب الماء بالكوب", "اغلِ الماء", "ضع كيس الشاي", "أضف الماء الساخن", "أخرج الكيس"], answer: 0, seconds: 20, note: "ابدأ بالغلي، ثم ضع الكيس، أضف الماء، انتظر ثم أخرج الكيس وصبّه.", kind: "sorting", memorySequence: ["اغلِ الماء", "ضع كيس الشاي", "أضف الماء الساخن", "أخرج الكيس", "صب الماء بالكوب"] },
+  { category: "كتابة", title: "الجواب بدون لف", prompt: "اكتب ناتج 125 + 275 - 80. بدون آلة حاسبة!", options: ["320"], answer: 0, seconds: 13, note: "125 + 275 = 400، ناقص 80 = 320.", kind: "typing" },
+  { category: "كتابة", title: "كمّل النمط", prompt: "اكتب الرقم الناقص: 3، 6، 12، 24، ؟", options: ["48"], answer: 0, seconds: 12, note: "كل رقم يساوي ضعف السابق: 48.", kind: "typing" },
+  { category: "كتابة", title: "فك الشيفرة", prompt: "اكتب عكس كلمة (مقلوب) بسرعة.", options: ["بوبقم"], answer: 0, seconds: 12, note: "عكس ترتيب حروف مقلوب هو بوبقم.", kind: "typing" },
+  { category: "كتابة", title: "حساب تحت الضغط", prompt: "معك 7 صناديق، بكل صندوق 8 كرات. كم كرة عندك؟ اكتب الرقم فقط.", options: ["56"], answer: 0, seconds: 11, note: "7 × 8 = 56.", kind: "typing" },
+  { category: "تقدير", title: "كم ثانية؟", prompt: "قدّر عدد الثواني في 3 دقائق ونصف.", options: [], answer: 0, seconds: 14, note: "210 ثوانٍ. كلما اقتربت زادت نقاطك.", kind: "estimation", targetNumber: 210, minValue: 120, maxValue: 300 },
+  { category: "تقدير", title: "كم خطوة؟", prompt: "قدّر عدد الأيام في 18 أسبوعاً.", options: [], answer: 0, seconds: 14, note: "18 × 7 = 126 يوماً.", kind: "estimation", targetNumber: 126, minValue: 70, maxValue: 190 },
+  { category: "تقدير", title: "وزن خيالي", prompt: "قدّر وزن لتر ماء واحد بالغرام.", options: [], answer: 0, seconds: 14, note: "لتر الماء يزن تقريباً 1000 غرام.", kind: "estimation", targetNumber: 1000, minValue: 500, maxValue: 1500 },
+  { category: "سرعة", title: "إبهام خارق", prompt: "عندك 8 ثوانٍ. اجمع أكبر عدد من الضغطات المتتالية!", options: [], answer: 0, seconds: 8, note: "كل ضغطة تمنحك 10 نقاط حتى سقف 140.", kind: "tap-count" },
+  { category: "سرعة", title: "لا توقف!", prompt: "اضغط بأقصى سرعة لمدة 12 ثانية. لا تضيّع ولا لحظة.", options: [], answer: 0, seconds: 12, note: "كل ضغطة صحيحة تزيد نقاطك، بحد أقصى 140.", kind: "tap-count" },
+  { category: "رد فعل", title: "فخ الاستعجال", prompt: "لا تضغط إلا عندما تظهر الإشارة الخضراء. ضغطة مبكرة تعني صفراً!", options: [], answer: 0, seconds: 15, note: "الهدوء أولاً، ثم السرعة. أفضل زمن استجابة يكسب أعلى نقاط.", kind: "reaction" },
+  { category: "رد فعل", title: "تحدي الأعصاب", prompt: "انتظر الإشارة المفاجئة. لا تخلي الحماس يوقعك بالفخ!", options: [], answer: 0, seconds: 15, note: "لا تضغط قبل ظهور الأخضر.", kind: "reaction" },
 ];
 
 export type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
@@ -116,7 +135,10 @@ function createRound(count = 10): Challenge[] {
   const pool = shuffle(unique);
   const picked: Challenge[] = [];
   // Guarantee several non-quiz mechanics in every round instead of relying on pure luck.
-  const featured = shuffle(pool.filter((item) => Boolean(item.kind))).slice(0, Math.min(4, count));
+  const mechanicKinds = shuffle([...new Set(pool.map((item) => item.kind).filter((kind): kind is NonNullable<Challenge["kind"]> => Boolean(kind)))]);
+  const featured = mechanicKinds.slice(0, Math.min(count === 5 ? 3 : count === 10 ? 5 : 6, mechanicKinds.length))
+    .map((kind) => shuffle(pool.filter((item) => item.kind === kind))[0])
+    .filter((item): item is Challenge => Boolean(item));
   while (picked.length < count && pool.length > 0) {
     const previousCategory = picked[picked.length - 1]?.category;
     let index = -1;
@@ -370,15 +392,15 @@ export default function App() {
   }
 
   function chooseMemorySymbol(symbol: string) {
-    if (!isMemory || answered || memoryVisible || memoryOrder.includes(symbol) || memoryOrder.length >= 4) return;
+    if (!isMemory || answered || memoryVisible || memoryOrder.includes(symbol) || memoryOrder.length >= (current.memorySequence?.length ?? 4)) return;
     setMemoryOrder((items) => [...items, symbol]);
   }
 
   function submitMemory() {
-    if (!isMemory || answered || memoryVisible || memoryOrder.length !== 4) return;
+    if (!isMemory || answered || memoryVisible || memoryOrder.length !== sequence.length) return;
     const sequence = current.memorySequence ?? [];
     const correctPositions = memoryOrder.reduce((count, symbol, index) => count + (symbol === sequence[index] ? 1 : 0), 0);
-    const points = correctPositions * 35;
+    const points = Math.round((correctPositions / sequence.length) * 140);
     const detail = `رتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من 4 بمكانها الصحيح.`;
     setResults((items) => [...items, { correct: correctPositions === 4, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
@@ -549,7 +571,7 @@ export default function App() {
         <div className="game-heading"><span>{campaignMode ? `🗺️ ${campaignChapters[campaignChapter]?.title} · ${nickname.trim() || "المغامر"}` : `أهلاً ${nickname.trim() || "يا بطل"} 👋`}</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
         <div className="progress-track"><div className="progress-fill" style={{ width: `${((round + 1) / roundChallenges.length) * 100}%` }} /></div>
         <article className="challenge-card">
-          <div className="challenge-meta"><span className="category-pill">تحدي مفاجأة</span><span className={isReaction ? "timer" : isUntimed ? "timer" : remaining <= 5 ? "timer danger" : "timer"}>{isReaction ? "⚡ انتبه للإشارة" : isUntimed ? "∞ بدون مؤقّت" : `⏱ ${remaining} ثانية`}</span></div>
+          <div className="challenge-meta"><span className="category-pill">{current.category}</span><span className={isReaction ? "timer" : isUntimed ? "timer" : remaining <= 5 ? "timer danger" : "timer"}>{isReaction ? "⚡ انتبه للإشارة" : isUntimed ? "∞ بدون مؤقّت" : `⏱ ${remaining} ثانية`}</span></div>
           {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
           <div className="round-kicker">{campaignMode ? `مهمة ${round + 1} · ${current.category}` : current.title}</div>
           <h2>{current.prompt}</h2>
@@ -582,10 +604,10 @@ export default function App() {
               <div className="memory-sequence">{(current.memorySequence ?? []).map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>)}</div>
               <p className="reaction-hint">الرموز رح تختفي بعد لحظات… ركّز!</p>
             </> : <>
-              <p className="memory-instruction">هسا دورك! اختَر الرموز بنفس الترتيب</p>
+              <p className="memory-instruction">هسا دورك! اختَر الرموز بنفس الترتيب ({(current.memorySequence ?? []).length})</p>
               <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>) : <small>اختياراتك رح تظهر هون</small>}</div>
               <div className="memory-options">{current.options.map((symbol) => <button key={symbol} onClick={() => chooseMemorySymbol(symbol)} disabled={answered || memoryOrder.includes(symbol)}>{symbol}</button>)}</div>
-              <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة الترتيب</button><button onClick={submitMemory} disabled={answered || memoryOrder.length !== 4}>تأكيد الترتيب</button></div>
+              <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة الترتيب</button><button onClick={submitMemory} disabled={answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)}>تأكيد الترتيب</button></div>
             </>}
           </div> : isReaction ? <div className="reaction-area">
             <button className={`reaction-target ${reactionPhase === "ready" ? "reaction-ready" : ""}`} onClick={tapReaction} disabled={answered}>
