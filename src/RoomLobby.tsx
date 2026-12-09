@@ -291,9 +291,18 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   function assignFinalDrawings() {
     if (roleRef.current !== "host") return;
     const ids = Object.keys(drawImagesRef.current);
-    const shuffled = [...ids].sort(() => Math.random() - 0.5);
+    let shuffled = [...ids];
+    let valid = false;
+    for (let attempt = 0; attempt < 1000; attempt += 1) {
+      shuffled = [...ids].sort(() => Math.random() - 0.5);
+      if (ids.every((guesserId, index) => {
+        const originalArtistId = shuffled[index];
+        return guesserId !== originalArtistId && guesserId !== drawChainArtistsRef.current[originalArtistId];
+      })) { valid = true; break; }
+    }
+    if (!valid) shuffled = ids.map((_, index) => ids[(index + 2) % ids.length]);
     const assignments: Record<string, string> = {};
-    ids.forEach((guesserId, index) => { assignments[guesserId] = shuffled[(index + 1) % shuffled.length]; });
+    ids.forEach((guesserId, index) => { assignments[guesserId] = shuffled[index]; });
     drawAssignmentsRef.current = assignments;
     ids.forEach(guesserId => {
       const originalArtistId = assignments[guesserId];
@@ -717,7 +726,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
   function startDrawGuess() {
-    if (role !== "host" || players.length < 2 || roundActiveRef.current) return;
+    if (role !== "host" || players.length < 3 || roundActiveRef.current) return;
     roundActiveRef.current = true;
     setPlayers((current) => current.map((player) => ({ ...player, score: 0, correct: 0, finished: false })));
     const words = ["بيت", "قطة", "شمس", "سيارة", "شجرة", "سمكة", "تفاحة", "طائرة", "مفتاح", "قمر", "كتاب", "ساعة", "نظارة", "مظلة", "دراجة", "فنجان", "حذاء", "ساعة رملية", "بالون", "سلحفاة"];
