@@ -158,3 +158,24 @@ footer{max-width:1100px;margin:60px auto 0;display:flex;justify-content:space-be
 .liar-result-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;border:1px solid #ffffff16;border-radius:11px;background:#ffffff08;color:#dbe4ff;font-size:11px}
 .liar-result-row strong{white-space:nowrap;color:#67e8f9;font-size:11px}
 .liar-scoring-note{padding:10px;border-radius:10px;background:#ffffff09!important;color:#c4b5fd!important}
+
+
+/* Secret saboteur mode */
+.sab-start-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:10px;border:1px solid #fb718566;border-radius:13px;background:linear-gradient(100deg,#be123c2b,#f9731622);color:#fecdd3;font-weight:900;font-size:15px;cursor:pointer}
+.sab-start-button small{padding:4px 7px;border-radius:20px;background:#ffffff12;color:#fda4af;font-size:10px}
+.sab-start-button:disabled{opacity:.4;cursor:not-allowed}
+.sab-game-panel{display:grid;gap:15px;padding:clamp(16px,4vw,25px);border:1px solid #fb718555;border-radius:21px;background:radial-gradient(ellipse at 85% 0%,#be123c2c,transparent 52%),linear-gradient(145deg,#17152e,#0c132b);box-shadow:0 20px 60px #0004}
+.sab-top{display:flex;justify-content:space-between;align-items:center;gap:9px;color:#fecdd3;font-weight:900}.sab-top strong{padding:7px 10px;border-radius:10px;background:#ffffff0c;color:#fbbf24;font-size:12px}
+.sab-mission,.sab-vote,.sab-results{display:grid;gap:13px}.sab-mission>p,.sab-vote>p,.sab-results>p{margin:0;color:#b8c3df;font-size:12px;line-height:1.9}
+.sab-secret{padding:13px;border:1px solid #22d3ee55;border-radius:13px;background:#22d3ee12;color:#a5f3fc;font-size:13px;font-weight:900;line-height:1.8}
+.sab-secret.sab-danger{border-color:#fb718577;background:#fb71851b;color:#fecdd3}
+.sab-question{display:grid;gap:9px;padding:13px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff08}
+.sab-question>strong{color:#f8fafc;font-size:13px;line-height:1.7}
+.sab-question>div,.sab-player-votes{display:grid;gap:7px}
+.sab-question button,.sab-player-votes button{min-height:43px;padding:9px 11px;border:1px solid #ffffff20;border-radius:10px;background:#101a38;color:#dbe4ff;text-align:right;font-size:12px;font-weight:800}
+.sab-question button.selected,.sab-player-votes button.selected{border-color:#fb7185;background:#fb71851c;color:#fff}
+.sab-question button:disabled,.sab-player-votes button:disabled{opacity:.75}
+.sab-submit,.sab-results>button{min-height:47px;border:0;border-radius:11px;background:linear-gradient(100deg,#fb7185,#fbbf24);color:#19152b;font-weight:900}
+.sab-submit:disabled{opacity:.4}
+.sab-vote h3,.sab-results h3{margin:0;color:#f8fafc;font-size:20px}
+.sab-results>p strong{color:#fbbf24}

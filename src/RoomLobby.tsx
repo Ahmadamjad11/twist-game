@@ -11,6 +11,8 @@ type GuessRecord = { id: string; name: string; answer: string };
 type DrawGuessResult = { name: string; artistName: string; answer: string; correct: boolean };
 type LiarClue = { id: string; clue: string; label: string };
 type LiarResultRow = { id: string; name: string; clue: string; votes: number; spy: boolean; points: number };
+type SabTask = { prompt: string; options: string[]; answer: number };
+type SabRow = { id: string; name: string; votes: number; saboteur: boolean; points: number };
 type Message =
   | { type: "join"; id: string; name: string }
   | { type: "welcome"; id: string; name: string; players: Player[] }
@@ -30,6 +32,12 @@ type Message =
   | { type: "liar-vote"; id: string; targetId: string }
   | { type: "liar-results"; players: Player[]; rows: LiarResultRow[]; citizenWord: string; spyWord: string; spyName: string }
   | { type: "liar-cancel" }
+  | { type: "sab-private"; saboteur: boolean }
+  | { type: "sab-submit"; id: string; choices: number[] }
+  | { type: "sab-vote"; id: string; targetId: string }
+  | { type: "sab-vote-start"; outcomes: number[] }
+  | { type: "sab-results"; players: Player[]; rows: SabRow[]; missionSuccess: boolean; saboteurName: string }
+  | { type: "sab-cancel" }
   | { type: "error"; message: string };
 
 type Props = {
@@ -70,6 +78,14 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const [liarClues, setLiarClues] = useState<LiarClue[]>([]);
   const [liarVote, setLiarVote] = useState("");
   const [liarResults, setLiarResults] = useState<{ rows: LiarResultRow[]; citizenWord: string; spyWord: string; spyName: string } | null>(null);
+  const [sabPhase, setSabPhase] = useState<"lobby" | "mission" | "vote" | "results">("lobby");
+  const [sabIsSaboteur, setSabIsSaboteur] = useState(false);
+  const [sabChoices, setSabChoices] = useState<number[]>([-1, -1, -1]);
+  const [sabSubmitted, setSabSubmitted] = useState(false);
+  const [sabTimeLeft, setSabTimeLeft] = useState(40);
+  const [sabOutcomes, setSabOutcomes] = useState<number[]>([]);
+  const [sabVote, setSabVote] = useState("");
+  const [sabResults, setSabResults] = useState<{ rows: SabRow[]; missionSuccess: boolean; saboteurName: string } | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
@@ -88,6 +104,12 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const liarCitizenWordRef = useRef("");
   const liarSpyWordRef = useRef("");
   const liarFinishedRef = useRef(false);
+  const sabPhaseRef = useRef<"lobby" | "mission" | "vote" | "results">("lobby");
+  const saboteurIdRef = useRef("");
+  const sabSubmissionsRef = useRef<Record<string, number[]>>({});
+  const sabVotesRef = useRef<Record<string, string>>({});
+  const sabOutcomesRef = useRef<number[]>([]);
+  const sabFinishedRef = useRef(false);
   liarPhaseRef.current = liarPhase;
   drawRoundRef.current = drawRound;
   roleRef.current = role;
@@ -135,9 +157,18 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     liarFinishedRef.current = false;
   }
 
+  function resetSaboteur() {
+    sabPhaseRef.current = "lobby"; setSabPhase("lobby"); setSabIsSaboteur(false);
+    setSabChoices([-1, -1, -1]); setSabSubmitted(false); setSabTimeLeft(40);
+    setSabOutcomes([]); setSabVote(""); setSabResults(null);
+    saboteurIdRef.current = ""; sabSubmissionsRef.current = {}; sabVotesRef.current = {};
+    sabOutcomesRef.current = []; sabFinishedRef.current = false;
+  }
+
   function cleanRoom() {
     resetDraw();
     resetLiar();
+    resetSaboteur();
     connectionsRef.current.forEach((connection) => connection.close());
     connectionsRef.current.clear();
     peerRef.current?.destroy();
@@ -261,6 +292,94 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (roleRef.current !== "host" || drawImagesRef.current[entry.id]) return;
     drawImagesRef.current = { ...drawImagesRef.current, [entry.id]: entry };
     if (Object.keys(drawImagesRef.current).length >= playersRef.current.length) assignDrawings();
+  }
+
+  const sabTasks: SabTask[] = [
+    { prompt: "روبوت الحراسة صاح: «أنا مش روبوت!» كيف نكشفه؟", options: ["نطلب منه يشحن حاله", "نسأله عن طفولته", "نغني له"], answer: 0 },
+    { prompt: "المركبة الفضائية فيها تسريب… أي زر نضغط؟", options: ["زر الموسيقى", "زر إغلاق التسريب الأحمر", "زر فتح النوافذ"], answer: 1 },
+    { prompt: "الباب السري يطلب رمزاً: 2، 4، 6… شو الرقم التالي؟", options: ["7", "8", "9"], answer: 1 }
+  ];
+
+  function startSaboteurGame() {
+    if (role !== "host" || players.length < 3 || roundActiveRef.current) return;
+    roundActiveRef.current = true;
+    const hostId = peerRef.current?.id ?? players[0].id;
+    const saboteur = players[Math.floor(Math.random() * players.length)];
+    saboteurIdRef.current = saboteur.id;
+    sabSubmissionsRef.current = {}; sabVotesRef.current = {}; sabOutcomesRef.current = []; sabFinishedRef.current = false;
+    setSabIsSaboteur(saboteur.id === hostId); setSabChoices([-1, -1, -1]); setSabSubmitted(false);
+    setSabTimeLeft(40); setSabOutcomes([]); setSabVote(""); setSabResults(null);
+    sabPhaseRef.current = "mission"; setSabPhase("mission");
+    setPlayers(current => current.map(player => ({ ...player, finished: false })));
+    players.forEach(player => {
+      if (player.id !== hostId) connectionsRef.current.get(player.id)?.send({ type: "sab-private", saboteur: player.id === saboteur.id });
+    });
+  }
+
+  function recordSabSubmission(entry: { id: string; choices: number[] }) {
+    if (roleRef.current !== "host" || sabPhaseRef.current !== "mission" || sabSubmissionsRef.current[entry.id]) return;
+    if (!playersRef.current.some(player => player.id === entry.id)) return;
+    sabSubmissionsRef.current = { ...sabSubmissionsRef.current, [entry.id]: entry.choices.slice(0, 3) };
+    if (Object.keys(sabSubmissionsRef.current).length >= playersRef.current.length) revealSabVote();
+  }
+
+  function revealSabVote() {
+    if (roleRef.current !== "host" || sabPhaseRef.current !== "mission") return;
+    const outcomes = sabTasks.map((task, index) => Object.values(sabSubmissionsRef.current).filter(choices => choices[index] === task.answer).length);
+    sabOutcomesRef.current = outcomes; setSabOutcomes(outcomes); setSabVote(""); setSabSubmitted(false); setSabTimeLeft(20);
+    sabPhaseRef.current = "vote"; setSabPhase("vote");
+    broadcast({ type: "sab-vote-start", outcomes });
+  }
+
+  function recordSabVote(entry: { id: string; targetId: string }) {
+    if (roleRef.current !== "host" || sabPhaseRef.current !== "vote" || sabVotesRef.current[entry.id]) return;
+    if (!playersRef.current.some(player => player.id === entry.targetId)) return;
+    sabVotesRef.current = { ...sabVotesRef.current, [entry.id]: entry.targetId };
+    if (Object.keys(sabVotesRef.current).length >= playersRef.current.length) finishSaboteurGame();
+  }
+
+  function finishSaboteurGame() {
+    if (roleRef.current !== "host" || sabPhaseRef.current !== "vote" || sabFinishedRef.current) return;
+    sabFinishedRef.current = true;
+    const counts: Record<string, number> = {};
+    Object.values(sabVotesRef.current).forEach(target => { counts[target] = (counts[target] ?? 0) + 1; });
+    const totalCorrect = sabOutcomesRef.current.reduce((sum, value) => sum + value, 0);
+    const missionSuccess = totalCorrect >= playersRef.current.length * 3 - 2;
+    const saboteurId = saboteurIdRef.current;
+    const maxVotes = Math.max(0, ...Object.values(counts));
+    const caught = (counts[saboteurId] ?? 0) > playersRef.current.length / 2;
+    const rows: SabRow[] = playersRef.current.map(player => {
+      const saboteur = player.id === saboteurId;
+      const points = saboteur ? (!missionSuccess && !caught ? 5 : !missionSuccess ? 2 : 0) : (missionSuccess ? 2 : 0) + (caught && counts[player.id] === maxVotes && maxVotes > 0 ? 2 : 0);
+      return { id: player.id, name: player.name, votes: counts[player.id] ?? 0, saboteur, points };
+    });
+    const ranked = playersRef.current.map(player => {
+      const row = rows.find(item => item.id === player.id);
+      return { ...player, score: (player.score ?? 0) + (row?.points ?? 0), correct: row?.points ?? 0, finished: true };
+    }).sort((a,b) => (b.score ?? 0) - (a.score ?? 0));
+    const result = { rows, missionSuccess, saboteurName: playersRef.current.find(player => player.id === saboteurId)?.name ?? "المخرّب" };
+    setPlayers(ranked); setSabResults(result); setSabPhase("results"); sabPhaseRef.current = "results";
+    roundActiveRef.current = false;
+    broadcast({ type: "sab-results", players: ranked, ...result });
+  }
+
+  function submitSabMission() {
+    if (sabPhase !== "mission" || sabSubmitted || sabChoices.some(choice => choice < 0)) return;
+    const entry = { id: peerRef.current?.id ?? "player", choices: sabChoices };
+    setSabSubmitted(true);
+    if (role === "host") recordSabSubmission(entry); else broadcast({ type: "sab-submit", ...entry });
+  }
+
+  function submitSabVote() {
+    if (sabPhase !== "vote" || sabSubmitted || !sabVote) return;
+    const entry = { id: peerRef.current?.id ?? "player", targetId: sabVote };
+    setSabSubmitted(true);
+    if (role === "host") recordSabVote(entry); else broadcast({ type: "sab-vote", ...entry });
+  }
+
+  function cancelSaboteurGame() {
+    if (roleRef.current === "host") broadcast({ type: "sab-cancel" });
+    resetSaboteur(); roundActiveRef.current = false;
   }
 
   const liarWordPairs = [
@@ -409,6 +528,8 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (message.type === "draw-guess") recordDrawGuess({ id: message.id, name: message.name, answer: message.answer });
     if (message.type === "liar-clue") recordLiarClue({ id: message.id, name: message.name, clue: message.clue });
     if (message.type === "liar-vote") recordLiarVote({ id: message.id, targetId: message.targetId });
+    if (message.type === "sab-submit") recordSabSubmission({ id: message.id, choices: message.choices });
+    if (message.type === "sab-vote") recordSabVote({ id: message.id, targetId: message.targetId });
     if (message.type === "draw-cancel") resetDraw();
     if (message.type === "result") {
       setPlayers((current) => {
@@ -456,6 +577,19 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       resetLiar();
       roundActiveRef.current = false;
     }
+    if (message.type === "sab-private") {
+      setSabIsSaboteur(message.saboteur); setSabChoices([-1, -1, -1]); setSabSubmitted(false);
+      setSabTimeLeft(40); setSabPhase("mission"); sabPhaseRef.current = "mission";
+    }
+    if (message.type === "sab-vote-start") {
+      setSabOutcomes(message.outcomes); setSabVote(""); setSabSubmitted(false);
+      setSabTimeLeft(20); setSabPhase("vote"); sabPhaseRef.current = "vote";
+    }
+    if (message.type === "sab-results") {
+      setPlayers(message.players); setSabResults({ rows: message.rows, missionSuccess: message.missionSuccess, saboteurName: message.saboteurName });
+      setSabPhase("results"); sabPhaseRef.current = "results"; roundActiveRef.current = false;
+    }
+    if (message.type === "sab-cancel") { resetSaboteur(); roundActiveRef.current = false; }
     if (message.type === "draw-start") {
       const active: DrawRound = { word: message.word };
       setDrawRound(active);
@@ -667,6 +801,18 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }, [drawRound, drawPhase]);
 
   useEffect(() => {
+    if (sabPhase !== "mission" && sabPhase !== "vote") return;
+    const timer = window.setInterval(() => setSabTimeLeft(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [sabPhase]);
+
+  useEffect(() => {
+    if (sabTimeLeft !== 0 || roleRef.current !== "host") return;
+    if (sabPhaseRef.current === "mission") revealSabVote();
+    else if (sabPhaseRef.current === "vote") finishSaboteurGame();
+  }, [sabTimeLeft]);
+
+  useEffect(() => {
     if (liarPhase !== "clue" && liarPhase !== "vote") return;
     const timer = window.setInterval(() => setLiarTimeLeft((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
@@ -693,6 +839,18 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     <section className="room-screen">
       <div className="room-card">
         <div className="room-heading"><span className="room-kicker">TWIST MULTIPLAYER</span><h2>اللعب مع الأصحاب</h2><p>غرف خاصة من 2 إلى 8 لاعبين، وكل واحد يلعب جولته وبعدين نقارن النتائج.</p></div>
+        {sabPhase !== "lobby" ? <div className="sab-game-panel">
+          <div className="sab-top"><span>🧨 المخرّب السري</span><strong>{sabPhase === "mission" ? `تنفيذ المهمة: ${sabTimeLeft}ث` : sabPhase === "vote" ? `كشف المخرّب: ${sabTimeLeft}ث` : "انتهت المهمة"}</strong></div>
+          {sabPhase === "mission" && <div className="sab-mission">
+            <div className={sabIsSaboteur ? "sab-secret sab-danger" : "sab-secret"}>{sabIsSaboteur ? "🤫 أنت المخرّب! اختَر إجابات خاطئة وحاول تمريرها بدون ما تنكشف." : "🛡️ أنت من الفريق! اختَر الإجابات الصحيحة واكتشف مين بحاول يخرب المهمة."}</div>
+            <p>ثلاثة قرارات سرية لإنقاذ المركبة. لازم تنجحوا بـ(عدد اللاعبين × 3 − 2) إجابة صحيحة. النتائج تظهر كمجموعة بدون كشف اختيارات الأفراد.</p>
+            {sabTasks.map((task,index) => <div className="sab-question" key={task.prompt}><strong>{index+1}. {task.prompt}</strong><div>{task.options.map((option,optionIndex) => <button key={option} className={sabChoices[index] === optionIndex ? "selected" : ""} disabled={sabSubmitted} onClick={() => setSabChoices(current => current.map((value,i) => i === index ? optionIndex : value))}>{option}</button>)}</div></div>)}
+            {!sabSubmitted ? <button className="sab-submit" onClick={submitSabMission} disabled={sabChoices.some(choice => choice < 0)}>تسليم قراراتي السرية</button> : <p className="liar-waiting">وصلت اختياراتك. استنى بقية الفريق…</p>}
+          </div>}
+          {sabPhase === "vote" && <div className="sab-vote"><h3>{sabOutcomes.reduce((a,b)=>a+b,0) >= players.length*3-2 ? "المهمة نجحت! 🎉" : "المهمة تخربت! 💥"}</h3><p>الإجابات الصحيحة: {sabOutcomes.map((count,index)=>`قرار ${index+1}: ${count}/${players.length}`).join(" · ")}. مين المخرّب؟</p><div className="sab-player-votes">{players.map(player => <button key={player.id} className={sabVote === player.id ? "selected" : ""} disabled={sabSubmitted} onClick={() => setSabVote(player.id)}>{player.name}</button>)}</div>{!sabSubmitted ? <button className="sab-submit" onClick={submitSabVote} disabled={!sabVote}>تأكيد التصويت</button> : <p className="liar-waiting">تم تسجيل صوتك بسرية…</p>}</div>}
+          {sabPhase === "results" && sabResults && <div className="sab-results"><h3>{sabResults.missionSuccess ? "الفريق أنقذ المهمة! 🚀" : "المخرّب نجح بالتخريب! 💣"}</h3><p>المخرّب كان <strong>{sabResults.saboteurName}</strong>.</p>{sabResults.rows.map(row => <div className="liar-result-row" key={row.id}><span>{row.saboteur ? "🧨" : "🛡️"} {row.name}</span><strong>{row.votes} صوت · +{row.points}</strong></div>)}<p className="liar-scoring-note">الفريق: +2 عند نجاح المهمة، +2 لمن كشف المخرّب. المخرّب: +5 إذا أفشل المهمة ولم يُكشف.</p><button onClick={cancelSaboteurGame}>العودة للغرفة</button></div>}
+          {sabPhase !== "results" && role === "host" && <button className="room-back" onClick={cancelSaboteurGame}>إلغاء الجولة</button>}
+        </div> : null}
         {liarPhase !== "lobby" ? <div className="liar-game-panel">
           <div className="liar-top"><span>🕵️ مين الكذّاب؟</span><strong>{liarPhase === "clue" ? `وقت التلميح: ${liarTimeLeft}ث` : liarPhase === "vote" ? `وقت التصويت: ${liarTimeLeft}ث` : "انكشفت الأوراق"}</strong></div>
           {liarPhase === "clue" && <div className="liar-secret-card">
@@ -730,7 +888,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           <p className="room-status">{status}</p>
           {error && <p className="room-error">{error}</p>}
           <div className="room-player-list"><strong>اللاعبون ({players.length}/8)</strong>{players.map((player, index) => <div className="room-player" key={player.id}><span>{index === 0 ? "👑" : "🎮"} {player.name}</span><small>{player.finished ? `${player.score ?? 0} نقطة` : "جاهز"}</small></div>)}</div>
-          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم والتخمين 🎨</button><button className="liar-start-button" onClick={startLiarGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>مين الكذّاب؟ 🕵️ <small>3–8 لاعبين</small></button></>}
+          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم والتخمين 🎨</button><button className="liar-start-button" onClick={startLiarGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>مين الكذّاب؟ 🕵️ <small>3–8 لاعبين</small></button><button className="sab-start-button" onClick={startSaboteurGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>المخرّب السري 🧨 <small>3–8 لاعبين</small></button></>}
           {role === "guest" && <p className="room-wait">المضيف رح يبدأ الجولة لما الكل يكون جاهز.</p>}
           <button className="room-back" onClick={() => { cleanRoom(); onClose(); }}>مغادرة الغرفة</button>
         </div>}
