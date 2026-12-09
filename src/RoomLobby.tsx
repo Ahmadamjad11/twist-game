@@ -8,7 +8,7 @@ export type RoomPlayer = { id: string; name: string; score?: number; correct?: n
 type Player = RoomPlayer;
 type DrawRound = { word: string };
 type GuessRecord = { id: string; name: string; answer: string };
-type DrawGuessResult = { name: string; artistName: string; answer: string; correct: boolean };
+type DrawGuessResult = { name: string; artistName: string; chainArtistName: string; answer: string; correct: boolean };
 type LiarClue = { id: string; clue: string; label: string };
 type LiarResultRow = { id: string; name: string; clue: string; votes: number; spy: boolean; points: number };
 type SabTask = { prompt: string; options: string[]; answer: number };
@@ -22,6 +22,8 @@ type Message =
   | { type: "leaderboard"; players: Player[] }
   | { type: "draw-start"; word: string }
   | { type: "draw-image"; id: string; name: string; image: string }
+  | { type: "draw-chain-assignment"; image: string; originalArtistId: string }
+  | { type: "draw-chain-image"; id: string; name: string; originalArtistId: string; image: string }
   | { type: "draw-assignment"; image: string }
   | { type: "draw-guess"; id: string; name: string; answer: string }
   | { type: "draw-results"; players: Player[]; guesses: DrawGuessResult[] }
@@ -63,7 +65,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const [players, setPlayers] = useState<Player[]>([]);
   const [connected, setConnected] = useState(false);
   const [drawRound, setDrawRound] = useState<DrawRound | null>(null);
-  const [drawPhase, setDrawPhase] = useState<"lobby" | "artist" | "waiting" | "guess" | "submitted" | "results">("lobby");
+  const [drawPhase, setDrawPhase] = useState<"lobby" | "artist" | "waiting" | "chain" | "chain-waiting" | "guess" | "submitted" | "results">("lobby");
   const [drawImage, setDrawImage] = useState("");
   const [drawGuessText, setDrawGuessText] = useState("");
   const [drawTimeLeft, setDrawTimeLeft] = useState(30);
@@ -96,6 +98,10 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const drawImagesRef = useRef<Record<string, { id: string; name: string; image: string }>>({});
   const drawAssignmentsRef = useRef<Record<string, string>>({});
   const drawAnswersRef = useRef<Record<string, string>>({});
+  const drawChainAssignmentsRef = useRef<Record<string, string>>({});
+  const drawChainArtistsRef = useRef<Record<string, string>>({});
+  const drawFinalImagesRef = useRef<Record<string, string>>({});
+  const drawChainOriginalArtistIdRef = useRef("");
   const roundActiveRef = useRef(false);
   const liarPhaseRef = useRef<"lobby" | "clue" | "vote" | "results">("lobby");
   const liarCluesRef = useRef<Record<string, { id: string; name: string; clue: string }>>({});
@@ -131,6 +137,10 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     drawImagesRef.current = {};
     drawAssignmentsRef.current = {};
     drawAnswersRef.current = {};
+    drawChainAssignmentsRef.current = {};
+    drawChainArtistsRef.current = {};
+    drawFinalImagesRef.current = {};
+    drawChainOriginalArtistIdRef.current = "";
     setDrawPhase("lobby");
     setDrawGuesses({});
     drawGuessesRef.current = {};
@@ -224,13 +234,15 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     const scoreDelta: Record<string, number> = {};
     const resultGuesses: DrawGuessResult[] = Object.values(guesses).map((guess) => {
       const artistId = assignments[guess.id];
+      const chainArtistId = drawChainArtistsRef.current[artistId];
       const correctAnswer = answers[artistId] ?? "";
       const correct = normalizeGuess(guess.answer) === normalizeGuess(correctAnswer);
       if (correct) {
         scoreDelta[guess.id] = (scoreDelta[guess.id] ?? 0) + 1;
         scoreDelta[artistId] = (scoreDelta[artistId] ?? 0) + 1;
+        if (chainArtistId) scoreDelta[chainArtistId] = (scoreDelta[chainArtistId] ?? 0) + 1;
       }
-      return { name: guess.name, artistName: images[artistId]?.name ?? "لاعب", answer: correctAnswer, correct };
+      return { name: guess.name, artistName: images[artistId]?.name ?? "لاعب", chainArtistName: playersRef.current.find(player => player.id === chainArtistId)?.name ?? "لاعب", answer: correctAnswer, correct };
     });
     const ranked = playersRef.current.map((player) => ({
       ...player,
@@ -256,42 +268,55 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (Object.keys(next).length >= Object.keys(drawAssignmentsRef.current).length) finishDrawRound(next);
   }
 
-  function assignDrawings() {
+  function assignChainDrawings() {
     if (roleRef.current !== "host") return;
-    const images = drawImagesRef.current;
-    const ids = Object.keys(images);
-    if (ids.length < 2) {
-      setError("لازم يشارك لاعبان على الأقل بالرسم. جرّبوا مرة ثانية.");
-      resetDraw();
-      return;
-    }
-    let shuffled = [...ids];
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      shuffled = [...ids].sort(() => Math.random() - 0.5);
-      if (shuffled.every((artistId, index) => artistId !== ids[index])) break;
-    }
-    if (shuffled.some((artistId, index) => artistId === ids[index])) shuffled = [...ids.slice(1), ids[0]];
+    const ids = Object.keys(drawImagesRef.current);
+    if (ids.length < 2) { setError("لازم لاعبان على الأقل حتى تبدأ سلسلة الرسم."); resetDraw(); return; }
+    const shuffled = [...ids].sort(() => Math.random() - 0.5);
     const assignments: Record<string, string> = {};
-    ids.forEach((guesserId, index) => { assignments[guesserId] = shuffled[index]; });
-    drawAssignmentsRef.current = assignments;
-    ids.forEach((guesserId) => {
-      const artistId = assignments[guesserId];
-      const image = images[artistId].image;
-      if (guesserId === peerRef.current?.id) {
-        setDrawImage(image);
-        setDrawGuessText("");
-        setDrawPhase("guess");
-      setDrawTimeLeft(25);
+    ids.forEach((chainArtistId, index) => { assignments[chainArtistId] = shuffled[(index + 1) % shuffled.length]; });
+    drawChainAssignmentsRef.current = assignments;
+    ids.forEach(chainArtistId => {
+      const originalArtistId = assignments[chainArtistId];
+      const image = drawImagesRef.current[originalArtistId].image;
+      if (chainArtistId === peerRef.current?.id) {
+        drawChainOriginalArtistIdRef.current = originalArtistId;
+        setDrawImage(image); setDrawHasInk(false); setDrawTimeLeft(18); setDrawPhase("chain");
       } else {
-        connectionsRef.current.get(guesserId)?.send({ type: "draw-assignment", image });
+        connectionsRef.current.get(chainArtistId)?.send({ type: "draw-chain-assignment", image, originalArtistId });
       }
+    });
+  }
+
+  function assignFinalDrawings() {
+    if (roleRef.current !== "host") return;
+    const ids = Object.keys(drawImagesRef.current);
+    const shuffled = [...ids].sort(() => Math.random() - 0.5);
+    const assignments: Record<string, string> = {};
+    ids.forEach((guesserId, index) => { assignments[guesserId] = shuffled[(index + 1) % shuffled.length]; });
+    drawAssignmentsRef.current = assignments;
+    ids.forEach(guesserId => {
+      const originalArtistId = assignments[guesserId];
+      const image = drawFinalImagesRef.current[originalArtistId];
+      if (!image) return;
+      if (guesserId === peerRef.current?.id) {
+        setDrawImage(image); setDrawGuessText(""); setDrawTimeLeft(25); setDrawPhase("guess");
+      } else connectionsRef.current.get(guesserId)?.send({ type: "draw-assignment", image });
     });
   }
 
   function recordDrawImage(entry: { id: string; name: string; image: string }) {
     if (roleRef.current !== "host" || drawImagesRef.current[entry.id]) return;
     drawImagesRef.current = { ...drawImagesRef.current, [entry.id]: entry };
-    if (Object.keys(drawImagesRef.current).length >= playersRef.current.length) assignDrawings();
+    if (Object.keys(drawImagesRef.current).length >= playersRef.current.length) assignChainDrawings();
+  }
+
+  function recordDrawChainImage(entry: { id: string; name: string; originalArtistId: string; image: string }) {
+    if (roleRef.current !== "host" || drawFinalImagesRef.current[entry.originalArtistId]) return;
+    if (drawChainAssignmentsRef.current[entry.id] !== entry.originalArtistId) return;
+    drawFinalImagesRef.current = { ...drawFinalImagesRef.current, [entry.originalArtistId]: entry.image };
+    drawChainArtistsRef.current[entry.originalArtistId] = entry.id;
+    if (Object.keys(drawFinalImagesRef.current).length >= playersRef.current.length) assignFinalDrawings();
   }
 
   const sabTasks: SabTask[] = [
@@ -525,6 +550,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       });
     }
     if (message.type === "draw-image") recordDrawImage({ id: message.id, name: message.name, image: message.image });
+    if (message.type === "draw-chain-image") recordDrawChainImage({ id: message.id, name: message.name, originalArtistId: message.originalArtistId, image: message.image });
     if (message.type === "draw-guess") recordDrawGuess({ id: message.id, name: message.name, answer: message.answer });
     if (message.type === "liar-clue") recordLiarClue({ id: message.id, name: message.name, clue: message.clue });
     if (message.type === "liar-vote") recordLiarVote({ id: message.id, targetId: message.targetId });
@@ -603,9 +629,17 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       setDrawTimeLeft(30);
       setDrawHasInk(false);
     }
+    if (message.type === "draw-chain-assignment") {
+      drawChainOriginalArtistIdRef.current = message.originalArtistId;
+      setDrawImage(message.image);
+      setDrawHasInk(false);
+      setDrawTimeLeft(18);
+      setDrawPhase("chain");
+    }
     if (message.type === "draw-assignment") {
       setDrawImage(message.image);
       setDrawGuessText("");
+      setDrawTimeLeft(25);
       setDrawPhase("guess");
     }
     if (message.type === "draw-results") {
@@ -693,6 +727,10 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     drawAnswersRef.current = answers;
     drawImagesRef.current = {};
     drawAssignmentsRef.current = {};
+    drawChainAssignmentsRef.current = {};
+    drawChainArtistsRef.current = {};
+    drawFinalImagesRef.current = {};
+    drawChainOriginalArtistIdRef.current = "";
     drawGuessesRef.current = {};
     setDrawGuesses({});
     setDrawRound({ word: answers[peerRef.current?.id ?? players[0].id] });
@@ -714,7 +752,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
   function beginCanvas(event: ReactPointerEvent<HTMLCanvasElement>) {
-    if (drawPhase !== "artist") return;
+    if (drawPhase !== "artist" && drawPhase !== "chain") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drawingRef.current = true;
     setDrawHasInk(true);
@@ -742,19 +780,35 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   function clearCanvas() {
     const canvas = drawCanvasRef.current;
     const context = canvas?.getContext("2d");
-    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    if (canvas && context) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (drawPhase === "chain" && drawImage) {
+        const background = new Image();
+        background.onload = () => context.drawImage(background, 0, 0, canvas.width, canvas.height);
+        background.src = drawImage;
+      }
+    }
     setDrawHasInk(false);
   }
 
   function submitDrawing(force = false) {
-    if (drawPhase !== "artist" || (!drawHasInk && !force)) return;
+    if ((drawPhase !== "artist" && drawPhase !== "chain") || (!drawHasInk && !force)) return;
     const image = drawCanvasRef.current?.toDataURL("image/png");
     if (!image) return;
     setDrawImage(image);
-    setDrawPhase("waiting");
-    const entry = { id: peerRef.current?.id ?? "player", name: nickname.trim() || "لاعب", image };
-    if (role === "host") recordDrawImage(entry);
-    else broadcast({ type: "draw-image", ...entry });
+    const id = peerRef.current?.id ?? "player";
+    const name = nickname.trim() || "لاعب";
+    if (drawPhase === "artist") {
+      setDrawPhase("waiting");
+      const entry = { id, name, image };
+      if (role === "host") recordDrawImage(entry);
+      else broadcast({ type: "draw-image", ...entry });
+    } else {
+      setDrawPhase("chain-waiting");
+      const entry = { id, name, originalArtistId: drawChainOriginalArtistIdRef.current, image };
+      if (role === "host") recordDrawChainImage(entry);
+      else broadcast({ type: "draw-chain-image", ...entry });
+    }
   }
 
   function submitDrawGuess(force = false) {
@@ -771,14 +825,14 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
   useEffect(() => {
-    if (drawPhase !== "artist") return;
-    setDrawTimeLeft(30);
+    if (drawPhase !== "artist" && drawPhase !== "chain") return;
+    setDrawTimeLeft(drawPhase === "artist" ? 30 : 18);
     const timer = window.setInterval(() => setDrawTimeLeft((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [drawPhase]);
 
   useEffect(() => {
-    if (drawPhase === "artist" && drawTimeLeft === 0) submitDrawing(true);
+    if ((drawPhase === "artist" || drawPhase === "chain") && drawTimeLeft === 0) submitDrawing(true);
   }, [drawPhase, drawTimeLeft]);
 
   useEffect(() => {
@@ -794,11 +848,20 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }, [drawPhase, drawTimeLeft]);
 
   useEffect(() => {
-    if (drawPhase !== "artist") return;
+    if (drawPhase !== "artist" && drawPhase !== "chain") return;
     const canvas = drawCanvasRef.current;
     const context = canvas?.getContext("2d");
-    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
-  }, [drawRound, drawPhase]);
+    if (!canvas || !context) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (drawPhase === "chain" && drawImage) {
+      const background = new Image();
+      background.onload = () => {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(background, 0, 0, canvas.width, canvas.height);
+      };
+      background.src = drawImage;
+    }
+  }, [drawRound, drawPhase, drawImage]);
 
   useEffect(() => {
     if (sabPhase !== "mission" && sabPhase !== "vote") return;
@@ -873,11 +936,13 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
         </div> : null}
         {liarPhase !== "lobby" ? null : drawRound && drawPhase !== "lobby" ? <div className="draw-game-panel">
           <div className="draw-game-top"><span>🎨 الكل يرسم بنفس الوقت</span><small>{drawPhase === "artist" ? `باقي ${drawTimeLeft} ثانية` : drawPhase === "guess" ? `باقي ${drawTimeLeft} ثانية للتخمين` : "تحدي جماعي"}</small></div>
-          {drawPhase === "artist" && <><h3>ارسم: <strong>{drawRound.word}</strong></h3><p>كل لاعب عنده كلمة سرية مختلفة. ارسمها خلال 30 ثانية بدون كتابة حروف!</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح</button><button onClick={() => submitDrawing()} disabled={!drawHasInk}>إرسال رسمتي</button></div></>}
-          {drawPhase === "waiting" && <div className="draw-waiting"><p>وصل رسمك! جاري توزيع الرسومات عشوائياً بدون أسماء أصحابها…</p></div>}
+          {drawPhase === "artist" && <><h3>ارسم: <strong>{drawRound.word}</strong></h3><p>ارسم كلمتك خلال 30 ثانية، وبعدها رح تنتقل الرسمة لشخص ثاني يكملها بدون ما يعرف الكلمة.</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح</button><button onClick={() => submitDrawing()} disabled={!drawHasInk}>إرسال رسمتي</button></div></>}
+          {drawPhase === "waiting" && <div className="draw-waiting"><p>وصلت رسمتك للمرحلة الأولى. استنى لاعب ثاني يكملها…</p></div>}
+          {drawPhase === "chain" && <><h3>🎭 كمّل الرسمة بدون ما تعرف الكلمة!</h3><p>وصلك رسم لاعب ثاني. أضف عليه لمستك خلال 18 ثانية؛ لا تمسح الرسم الأصلي ولا تكتب حروف.</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح اللوحة</button><button onClick={() => submitDrawing()} disabled={!drawHasInk}>إرسال التكملة</button></div></>}
+          {drawPhase === "chain-waiting" && <div className="draw-waiting"><p>وصلت تكملتك! جاري تمرير الرسمة النهائية للاعب آخر حتى يخمّنها…</p></div>}
           {drawPhase === "guess" && <><p>وصلتك رسمة لاعب آخر. شو الكلمة اللي رسمها؟</p><img className="draw-guess-image" src={drawImage} alt="رسمة مجهولة للتخمين" /><input className="draw-guess-input" value={drawGuessText} onChange={(event) => setDrawGuessText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submitDrawGuess(); }} placeholder="اكتب تخمينك هون" maxLength={50} /><button className="draw-guess-submit" onClick={() => submitDrawGuess()} disabled={!drawGuessText.trim()}>تأكيد التخمين</button></>}
           {drawPhase === "submitted" && <p className="draw-waiting">تم تسجيل تخمينك. استنى باقي اللاعبين…</p>}
-          {drawPhase === "results" && drawResults && <div className="draw-results"><h3>نتائج الرسم والتخمين</h3>{drawResults.guesses.map((guess, index) => <p key={`${guess.name}-${index}`}>{guess.correct ? "✓" : "×"} {guess.name} خمن رسمة {guess.artistName}: <strong>{guess.answer}</strong> — {guess.correct ? "نقطة إلك ونقطة للرسام!" : "ما زبطت هالمرة"}</p>)}<button onClick={cancelDrawGame}>العودة للغرفة</button></div>}
+          {drawPhase === "results" && drawResults && <div className="draw-results"><h3>نتائج الرسم والتخمين</h3>{drawResults.guesses.map((guess, index) => <p key={`${guess.name}-${index}`}>{guess.correct ? "✓" : "×"} {guess.name} خمن رسمة {guess.artistName} (كمّلها {guess.chainArtistName}): <strong>{guess.answer}</strong> — {guess.correct ? "نقطة إلك ونقطة للرسام ونقطة للمكمّل!" : "ما زبطت هالمرة"}</p>)}<button onClick={cancelDrawGame}>العودة للغرفة</button></div>}
           {drawPhase !== "results" && role === "host" && <button className="room-back" onClick={cancelDrawGame}>إلغاء التحدي والعودة</button>}
         </div> : !role ? <div className="room-actions">
           <button onClick={createRoom}>إنشاء غرفة جديدة</button>
@@ -888,7 +953,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           <p className="room-status">{status}</p>
           {error && <p className="room-error">{error}</p>}
           <div className="room-player-list"><strong>اللاعبون ({players.length}/8)</strong>{players.map((player, index) => <div className="room-player" key={player.id}><span>{index === 0 ? "👑" : "🎮"} {player.name}</span><small>{player.finished ? `${player.score ?? 0} نقطة` : "جاهز"}</small></div>)}</div>
-          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم والتخمين 🎨</button><button className="liar-start-button" onClick={startLiarGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>مين الكذّاب؟ 🕵️ <small>3–8 لاعبين</small></button><button className="sab-start-button" onClick={startSaboteurGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>المخرّب السري 🧨 <small>3–8 لاعبين</small></button></>}
+          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم المتسلسل 🎨</button><button className="liar-start-button" onClick={startLiarGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>مين الكذّاب؟ 🕵️ <small>3–8 لاعبين</small></button><button className="sab-start-button" onClick={startSaboteurGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>المخرّب السري 🧨 <small>3–8 لاعبين</small></button></>}
           {role === "guest" && <p className="room-wait">المضيف رح يبدأ الجولة لما الكل يكون جاهز.</p>}
           <button className="room-back" onClick={() => { cleanRoom(); onClose(); }}>مغادرة الغرفة</button>
         </div>}
