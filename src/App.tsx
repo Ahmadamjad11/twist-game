@@ -151,17 +151,17 @@ const campaignChapters = [
   { title: "المواجهة الأخيرة", subtitle: "كل مهاراتك في اختبار واحد", detail: "المزيج الأصعب لحسم لقب TWIST." }
 ];
 
-function createCampaignRound(count = 10): Challenge[] {
+function createCampaignRound(count = 10, chapter = 0): Challenge[] {
   const pool = shuffle(challengeBank.filter((item) => Boolean(item.kind) && item.kind !== "drawing"));
   if (!pool.length) return createRound(count);
   return Array.from({ length: count }, (_, index) => {
     const source = pool[index % pool.length];
     if (source.kind === "memory") {
       const sequence = shuffle(source.memorySequence ?? source.options);
-      return { ...source, memorySequence: sequence, options: shuffle(sequence), answer: 0 };
+      return { ...source, seconds: Math.max(9, source.seconds - chapter), memorySequence: sequence, options: shuffle(sequence), answer: 0 };
     }
-    if (source.kind === "sorting") return { ...source, options: shuffle(source.options), answer: 0 };
-    return { ...source };
+    if (source.kind === "sorting") return { ...source, seconds: Math.max(9, source.seconds - chapter), options: shuffle(source.options), answer: 0 };
+    return { ...source, seconds: Math.max(8, source.seconds - chapter) };
   }).sort(() => Math.random() - 0.5);
 }
 
@@ -295,14 +295,14 @@ export default function App() {
   }, [screen, total, results]);
 
   useEffect(() => {
-    if (screen !== "results" || !campaignMode) return;
+    if (screen !== "results" || !campaignMode || total < 500) return;
     setCampaignProgress((previous) => {
       const completedChapters = Array.from(new Set([...previous.completedChapters, campaignChapter]));
       const next = { unlockedChapter: Math.max(previous.unlockedChapter, Math.min(4, campaignChapter + 1)), completedChapters };
       try { localStorage.setItem("twist-campaign-progress", JSON.stringify(next)); } catch { /* storage may be unavailable */ }
       return next;
     });
-  }, [screen, campaignMode, campaignChapter]);
+  }, [screen, campaignMode, campaignChapter, total]);
 
   useEffect(() => {
     if (screen !== "results" || total <= highScore) return;
@@ -320,7 +320,7 @@ export default function App() {
 
   function startGame(roomPayload?: RoomStartPayload, mode: "solo" | "room" | "campaign" = roomPayload ? "room" : "solo") {
     const generated = roomPayload ?? (mode === "campaign" ? {
-      challenges: createCampaignRound(10),
+      challenges: createCampaignRound(10, campaignChapter),
       twistRule: { id: "campaign-contract", title: "عقد الرحلة", description: "أنهِ التحديات واجمع أكبر عدد من النقاط.", type: "double" as const },
       twistRound: -1
     } : makeRoomRound(matchLength));
@@ -610,13 +610,13 @@ export default function App() {
 
       {screen === "results" && <section className="results-wrap">
         <div className="eyebrow"><span className="pulse" /> خلصت الجولة!</div>
-        <h1 className="result-title">{campaignMode ? "اجتزت<br />المرحلة!" : <>أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></>}</h1>
+        <h1 className="result-title">{campaignMode ? <>اجتزت<br /><span>المرحلة!</span></> : <>أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></>}</h1>
         <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
-        {campaignMode && <div className="campaign-win-note"><strong>🏅 {campaignChapters[campaignChapter]?.title} اكتملت!</strong><span>{campaignChapter < 4 ? `فتحت المرحلة التالية: ${campaignChapters[campaignChapter + 1].title}` : "أنهيت الرحلة كاملة. صرت من أساطير TWIST!"}</span></div>}
+        {campaignMode && <div className={`campaign-win-note ${total >= 500 ? "passed" : "retry"}`}><strong>{total >= 500 ? `🏅 ${campaignChapters[campaignChapter]?.title} اكتملت!` : "لسه ما اجتزت المرحلة"}</strong><span>{total >= 500 ? (campaignChapter < 4 ? `فتحت المرحلة التالية: ${campaignChapters[campaignChapter + 1].title}` : "أنهيت الرحلة كاملة. صرت من أساطير TWIST!") : "اجمع 500 نقطة على الأقل حتى تفتح المنطقة التالية. جرّب مرة ثانية!"}</span><small>{total >= 1200 ? "⭐⭐⭐ أداء أسطوري" : total >= 900 ? "⭐⭐ أداء ممتاز" : total >= 500 ? "⭐ اجتزت المرحلة" : "الهدف: 500 نقطة"}</small></div>}
         {roomPlayers.length > 1 && <div className="room-results"><h3>🏆 ترتيب الغرفة</h3>{[...roomPlayers].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((player, index) => <div className="room-result-row" key={player.id}><strong>{index + 1}. {player.name}</strong><span>{player.finished ? `${player.score ?? 0} نقطة` : "لم ينهِ الجولة بعد"}</span></div>)}</div>}
         <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind && item.challenge.kind !== undefined ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
-        <div className="result-actions">{roomPlayers.length > 1 ? <button onClick={() => setScreen("rooms")}>العودة للغرفة 👥</button> : campaignMode ? <button onClick={() => startCampaign(Math.min(4, campaignChapter + 1))}>{campaignChapter < 4 ? "المرحلة التالية ←" : "أعد الرحلة ↻"}</button> : <button onClick={() => startGame()}>جولة جديدة ↻</button>}<button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
+        <div className="result-actions">{roomPlayers.length > 1 ? <button onClick={() => setScreen("rooms")}>العودة للغرفة 👥</button> : campaignMode ? <button onClick={() => startCampaign(total >= 500 ? Math.min(4, campaignChapter + 1) : campaignChapter)}>{total >= 500 && campaignChapter < 4 ? "المرحلة التالية ←" : "أعد المرحلة ↻"}</button> : <button onClick={() => startGame()}>جولة جديدة ↻</button>}<button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
       <RoomLobby open={screen === "rooms"} active={screen === "rooms" || roomMode} nickname={nickname} onClose={() => setScreen("home")} makeRound={makeRoomRound} onStart={(payload) => startGame(payload)} gameResult={roomResult} onLeaderboard={setRoomPlayers} />
