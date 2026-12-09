@@ -10,7 +10,7 @@ type DrawRound = { word: string };
 type GuessRecord = { id: string; name: string; answer: string };
 type DrawGuessResult = { name: string; artistName: string; answer: string; correct: boolean };
 type LiarClue = { id: string; clue: string; label: string };
-type LiarResultRow = { name: string; clue: string; votes: number; spy: boolean; points: number };
+type LiarResultRow = { id: string; name: string; clue: string; votes: number; spy: boolean; points: number };
 type Message =
   | { type: "join"; id: string; name: string }
   | { type: "welcome"; id: string; name: string; players: Player[] }
@@ -321,10 +321,10 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     const rows: LiarResultRow[] = playersRef.current.map((player) => {
       const isSpy = player.id === spyId;
       const points = isSpy ? (spyEscaped ? 4 : 0) : (votes[player.id] === spyId ? 2 : 0);
-      return { name: player.name, clue: clueById[player.id]?.clue ?? "لم يرسل تلميحاً", votes: counts[player.id] ?? 0, spy: isSpy, points };
+      return { id: player.id, name: player.name, clue: clueById[player.id]?.clue ?? "لم يرسل تلميحاً", votes: counts[player.id] ?? 0, spy: isSpy, points };
     });
     const ranked = playersRef.current.map((player) => {
-      const row = rows.find((item) => item.name === player.name);
+      const row = rows.find((item) => item.id === player.id);
       return { ...player, score: (player.score ?? 0) + (row?.points ?? 0), correct: row?.points ?? 0, finished: true };
     }).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     const spyName = playersRef.current.find((player) => player.id === spyId)?.name ?? "المخادع";
@@ -646,20 +646,15 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
 
   useEffect(() => {
     if (liarPhase !== "clue" && liarPhase !== "vote") return;
-    const timer = window.setInterval(() => {
-      setLiarTimeLeft((value) => {
-        if (value <= 1) {
-          if (roleRef.current === "host") {
-            if (liarPhaseRef.current === "clue") revealLiarClues();
-            else finishLiarRound();
-          }
-          return 0;
-        }
-        return value - 1;
-      });
-    }, 1000);
+    const timer = window.setInterval(() => setLiarTimeLeft((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [liarPhase]);
+
+  useEffect(() => {
+    if (liarTimeLeft !== 0 || roleRef.current !== "host") return;
+    if (liarPhaseRef.current === "clue") revealLiarClues();
+    else if (liarPhaseRef.current === "vote") finishLiarRound();
+  }, [liarTimeLeft]);
 
   function startRoomGame() {
     if (role !== "host" || players.length < 2 || roundActiveRef.current) return;
@@ -690,13 +685,13 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           </div>}
           {liarPhase === "results" && liarResults && <div className="liar-results-area">
             <h3>انكشفت الحقيقة!</h3><p>الكذّاب كان <strong>{liarResults.spyName}</strong>، وكلمته كانت <strong>{liarResults.spyWord}</strong> بينما كلمة البقية <strong>{liarResults.citizenWord}</strong>.</p>
-            {liarResults.rows.map((row) => <div className="liar-result-row" key={row.name}><span>{row.spy ? "🕵️" : "🎭"} {row.name} — {row.clue}</span><strong>{row.votes} صوت · +{row.points}</strong></div>)}
+            {liarResults.rows.map((row) => <div className="liar-result-row" key={row.id}><span>{row.spy ? "🕵️" : "🎭"} {row.name} — {row.clue}</span><strong>{row.votes} صوت · +{row.points}</strong></div>)}
             <p className="liar-scoring-note">اكتشاف الكذّاب = نقطتين. هروبه بدون أي صوت = 4 نقاط إله.</p>
             <button onClick={cancelLiarGame}>العودة للغرفة</button>
           </div>}
           {liarPhase !== "results" && role === "host" && <button className="room-back" onClick={cancelLiarGame}>إلغاء الجولة</button>}
         </div> : null}
-        {drawRound && drawPhase !== "lobby" ? <div className="draw-game-panel">
+        {liarPhase !== "lobby" ? null : drawRound && drawPhase !== "lobby" ? <div className="draw-game-panel">
           <div className="draw-game-top"><span>🎨 الكل يرسم بنفس الوقت</span><small>{drawPhase === "artist" ? `باقي ${drawTimeLeft} ثانية` : drawPhase === "guess" ? "وصلتك رسمة مجهولة" : "تحدي جماعي"}</small></div>
           {drawPhase === "artist" && <><h3>ارسم: <strong>{drawRound.word}</strong></h3><p>كل لاعب عنده كلمة سرية مختلفة. ارسمها خلال 30 ثانية بدون كتابة حروف!</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح</button><button onClick={() => submitDrawing()} disabled={!drawHasInk}>إرسال رسمتي</button></div></>}
           {drawPhase === "waiting" && <div className="draw-waiting"><p>وصل رسمك! جاري توزيع الرسومات عشوائياً بدون أسماء أصحابها…</p></div>}
