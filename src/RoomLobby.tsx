@@ -728,7 +728,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   }
 
   function startDrawGuess() {
-    if (role !== "host" || players.length < 2 || roundActiveRef.current) return;
+    if (role !== "host" || players.length < 3 || roundActiveRef.current) return;
     roundActiveRef.current = true;
     setPlayers((current) => current.map((player) => ({ ...player, score: 0, correct: 0, finished: false })));
     const words = ["بيت", "قطة", "شمس", "سيارة", "شجرة", "سمكة", "تفاحة", "طائرة", "مفتاح", "قمر", "كتاب", "ساعة", "نظارة", "مظلة", "دراجة", "فنجان", "حذاء", "ساعة رملية", "بالون", "سلحفاة"];
