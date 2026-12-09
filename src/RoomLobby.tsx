@@ -291,9 +291,20 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   function assignFinalDrawings() {
     if (roleRef.current !== "host") return;
     const ids = Object.keys(drawImagesRef.current);
-    const shuffled = [...ids].sort(() => Math.random() - 0.5);
+    let shuffled = [...ids];
+    let valid = false;
+    for (let attempt = 0; attempt < 1000; attempt += 1) {
+      shuffled = [...ids].sort(() => Math.random() - 0.5);
+      if (ids.every((guesserId, index) => {
+        const originalArtistId = shuffled[index];
+        return guesserId !== originalArtistId && guesserId !== drawChainArtistsRef.current[originalArtistId];
+      })) { valid = true; break; }
+    }
+    if (!valid) {
+      shuffled = ids.map((_, index) => ids[(index + 2) % ids.length]);
+    }
     const assignments: Record<string, string> = {};
-    ids.forEach((guesserId, index) => { assignments[guesserId] = shuffled[(index + 1) % shuffled.length]; });
+    ids.forEach((guesserId, index) => { assignments[guesserId] = shuffled[index]; });
     drawAssignmentsRef.current = assignments;
     ids.forEach(guesserId => {
       const originalArtistId = assignments[guesserId];
@@ -953,7 +964,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           <p className="room-status">{status}</p>
           {error && <p className="room-error">{error}</p>}
           <div className="room-player-list"><strong>اللاعبون ({players.length}/8)</strong>{players.map((player, index) => <div className="room-player" key={player.id}><span>{index === 0 ? "👑" : "🎮"} {player.name}</span><small>{player.finished ? `${player.score ?? 0} نقطة` : "جاهز"}</small></div>)}</div>
-          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم المتسلسل 🎨</button><button className="liar-start-button" onClick={startLiarGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>مين الكذّاب؟ 🕵️ <small>3–8 لاعبين</small></button><button className="sab-start-button" onClick={startSaboteurGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>المخرّب السري 🧨 <small>3–8 لاعبين</small></button></>}
+          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 3 || roundActiveRef.current}>تحدي الرسم المتسلسل 🎨 <small>3–8 لاعبين</small></button><button className="liar-start-button" onClick={startLiarGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>مين الكذّاب؟ 🕵️ <small>3–8 لاعبين</small></button><button className="sab-start-button" onClick={startSaboteurGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>المخرّب السري 🧨 <small>3–8 لاعبين</small></button></>}
           {role === "guest" && <p className="room-wait">المضيف رح يبدأ الجولة لما الكل يكون جاهز.</p>}
           <button className="room-back" onClick={() => { cleanRoom(); onClose(); }}>مغادرة الغرفة</button>
         </div>}
