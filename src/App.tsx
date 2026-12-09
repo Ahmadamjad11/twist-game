@@ -65,7 +65,15 @@ const challengeBank: Challenge[] = [
   { category: "لغة عربية", title: "مرادف سريع", prompt: "أي كلمة أقرب معنى لكلمة (سريع)؟", options: ["بطيء", "خاطف", "ثقيل", "هادئ"], answer: 1, seconds: 12, note: "خاطف من الكلمات القريبة لمعنى سريع بحسب السياق." },
   { category: "علوم", title: "حالة المادة", prompt: "ما الحالة التي يكون فيها الماء على شكل بخار؟", options: ["صلبة", "سائلة", "غازية", "معدنية"], answer: 2, seconds: 12, note: "بخار الماء هو الحالة الغازية للماء." },
   { category: "معلومات عامة", title: "لغة البرازيل", prompt: "ما اللغة الرسمية في البرازيل؟", options: ["الإسبانية", "البرتغالية", "الفرنسية", "الإنجليزية"], answer: 1, seconds: 14, note: "اللغة الرسمية في البرازيل هي البرتغالية." },
-  { category: "منطق", title: "ترتيب بسيط", prompt: "إذا كان اليوم الثلاثاء، فما اليوم بعد يومين؟", options: ["الأربعاء", "الخميس", "الجمعة", "السبت"], answer: 1, seconds: 12, note: "بعد الثلاثاء بيومين يأتي الخميس." }
+  { category: "منطق", title: "ترتيب بسيط", prompt: "إذا كان اليوم الثلاثاء، فما اليوم بعد يومين؟", options: ["الأربعاء", "الخميس", "الجمعة", "السبت"], answer: 1, seconds: 12, note: "بعد الثلاثاء بيومين يأتي الخميس." },
+  { category: "ذاكرة", title: "شفرة الصندوق", prompt: "احفظ الرموز الأربعة، ثم أعدها بنفس الترتيب قبل إغلاق الصندوق.", options: ["🗝️", "🧲", "🪙", "🧪"], answer: 0, seconds: 20, note: "كل رمز بمكانه الصحيح يزيد نقاطك.", kind: "memory", memorySequence: ["🗝️", "🧲", "🪙", "🧪"] },
+  { category: "ذاكرة", title: "ألوان الإنذار", prompt: "راقب تسلسل الألوان ثم أعد بناءه من ذاكرتك.", options: ["🟦", "🟨", "🟥", "🟩"], answer: 0, seconds: 20, note: "الدقة أهم من السرعة هنا.", kind: "memory", memorySequence: ["🟦", "🟨", "🟥", "🟩"] },
+  { category: "ترتيب", title: "رتّب خطة الهروب", prompt: "رتّب الخطوات منطقياً قبل انتهاء الوقت.", options: ["افتح الباب", "ابحث عن المفتاح", "ادخل الغرفة", "خذ المفتاح"], answer: 0, seconds: 20, note: "رتّب الخطوات لتصل للمفتاح.", kind: "sorting", memorySequence: ["ابحث عن المفتاح", "خذ المفتاح", "افتح الباب", "ادخل الغرفة"] },
+  { category: "ترتيب", title: "ترتيب الفوضى", prompt: "رتّب الأرقام من الأصغر للأكبر قبل انتهاء الوقت.", options: ["42", "7", "19", "31"], answer: 0, seconds: 18, note: "الترتيب الصحيح: 7، 19، 31، 42.", kind: "sorting", memorySequence: ["7", "19", "31", "42"] },
+  { category: "تقدير", title: "تقدير خاطف", prompt: "قدّر عدد الثواني في دقيقة ونصف.", options: [], answer: 0, seconds: 15, note: "90 ثانية.", kind: "estimation", targetNumber: 90, minValue: 30, maxValue: 150 },
+  { category: "كتابة", title: "كلمة السر", prompt: "اكتب كلمة (مفاجأة) بشكل صحيح قبل انتهاء الوقت.", options: ["مفاجأة"], answer: 0, seconds: 15, note: "الكتابة الصحيحة: مفاجأة.", kind: "typing" },
+  { category: "رد فعل", title: "لا تنخدع", prompt: "انتظر تحوّل اللوحة للأخضر واضغط فوراً، لا تستعجل!", options: [], answer: 0, seconds: 15, note: "كلما كان رد فعلك أسرع زادت نقاطك.", kind: "reaction" },
+  { category: "سرعة", title: "اجمع أكبر عدد", prompt: "اضغط أكبر عدد ممكن من المرات خلال عشر ثوانٍ.", options: [], answer: 0, seconds: 10, note: "كل ضغطة صحيحة تضيف نقاطاً.", kind: "tap-count" },
 ];
 
 export type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
@@ -134,12 +142,45 @@ function createRound(count = 10): Challenge[] {
   return picked;
 }
 
+
+const campaignChapters = [
+  { title: "الصحوة", subtitle: "أثبت إنك مش لاعب عادي", detail: "اختبر رد فعلك وذاكرتك تحت الضغط." },
+  { title: "منطقة الفوضى", subtitle: "كل شيء يتحرك بسرعة", detail: "رتّب، قدّر، واكتب قبل ما يخلص الوقت." },
+  { title: "غرفة الأسرار", subtitle: "التفاصيل الصغيرة بتفرق", detail: "ذاكرة أقوى ومواقف أصعب." },
+  { title: "اختبار الأعصاب", subtitle: "لا تستعجل ولا تتردد", detail: "جولات أسرع وهوامش خطأ أقل." },
+  { title: "المواجهة الأخيرة", subtitle: "كل مهاراتك في اختبار واحد", detail: "المزيج الأصعب لحسم لقب TWIST." }
+];
+
+function createCampaignRound(count = 10, chapter = 0): Challenge[] {
+  const pool = shuffle(challengeBank.filter((item) => Boolean(item.kind) && item.kind !== "drawing"));
+  if (!pool.length) return createRound(count);
+  return Array.from({ length: count }, (_, index) => {
+    const source = pool[index % pool.length];
+    if (source.kind === "memory") {
+      const sequence = shuffle(source.memorySequence ?? source.options);
+      return { ...source, seconds: Math.max(9, source.seconds - chapter), memorySequence: sequence, options: shuffle(sequence), answer: 0 };
+    }
+    if (source.kind === "sorting") return { ...source, seconds: Math.max(9, source.seconds - chapter), options: shuffle(source.options), answer: 0 };
+    return { ...source, seconds: Math.max(8, source.seconds - chapter) };
+  }).sort(() => Math.random() - 0.5);
+}
+
 export default function App() {
   const [nickname, setNickname] = useState("");
   const [matchLength, setMatchLength] = useState<5 | 10 | 15>(10);
-  const [screen, setScreen] = useState<"home" | "game" | "results" | "rooms" | "studio">("home");
+  const [screen, setScreen] = useState<"home" | "game" | "results" | "rooms" | "studio" | "campaign">("home");
   const [roomResult, setRoomResult] = useState<{ score: number; correct: number } | null>(null);
   const [roomMode, setRoomMode] = useState(false);
+  const [campaignMode, setCampaignMode] = useState(false);
+  const [campaignChapter, setCampaignChapter] = useState(0);
+  const [campaignProgress, setCampaignProgress] = useState<{ unlockedChapter: number; completedChapters: number[] }>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("twist-campaign-progress") || "null");
+      return saved && typeof saved.unlockedChapter === "number" && Array.isArray(saved.completedChapters)
+        ? { unlockedChapter: Math.max(0, Math.min(4, saved.unlockedChapter)), completedChapters: saved.completedChapters.filter((value: unknown) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 4) }
+        : { unlockedChapter: 0, completedChapters: [] };
+    } catch { return { unlockedChapter: 0, completedChapters: [] }; }
+  });
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
   const [roundChallenges, setRoundChallenges] = useState<Challenge[]>(() => createRound());
   const [round, setRound] = useState(0);
@@ -254,6 +295,16 @@ export default function App() {
   }, [screen, total, results]);
 
   useEffect(() => {
+    if (screen !== "results" || !campaignMode || total < 500) return;
+    setCampaignProgress((previous) => {
+      const completedChapters = Array.from(new Set([...previous.completedChapters, campaignChapter]));
+      const next = { unlockedChapter: Math.max(previous.unlockedChapter, Math.min(4, campaignChapter + 1)), completedChapters };
+      try { localStorage.setItem("twist-campaign-progress", JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+      return next;
+    });
+  }, [screen, campaignMode, campaignChapter, total]);
+
+  useEffect(() => {
     if (screen !== "results" || total <= highScore) return;
     setHighScore(total);
     try { localStorage.setItem("twist-high-score", String(total)); } catch { /* storage may be unavailable */ }
@@ -267,9 +318,14 @@ export default function App() {
     return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
   }
 
-  function startGame(roomPayload?: RoomStartPayload) {
-    const generated = roomPayload ?? makeRoomRound(matchLength);
-    setRoomMode(Boolean(roomPayload));
+  function startGame(roomPayload?: RoomStartPayload, mode: "solo" | "room" | "campaign" = roomPayload ? "room" : "solo") {
+    const generated = roomPayload ?? (mode === "campaign" ? {
+      challenges: createCampaignRound(10, campaignChapter),
+      twistRule: { id: "campaign-contract", title: "عقد الرحلة", description: "أنهِ التحديات واجمع أكبر عدد من النقاط.", type: "double" as const },
+      twistRound: -1
+    } : makeRoomRound(matchLength));
+    setRoomMode(mode === "room");
+    setCampaignMode(mode === "campaign");
     const nextChallenges = generated.challenges;
     setRoundChallenges(nextChallenges);
     setRound(0);
@@ -419,8 +475,15 @@ export default function App() {
     setSelected(0);
   }
 
+  function startCampaign(chapter: number) {
+    if (chapter > campaignProgress.unlockedChapter || chapter < 0 || chapter >= campaignChapters.length) return;
+    setCampaignChapter(chapter);
+    startGame(undefined, "campaign");
+  }
+
   function backHome() {
     setRoomMode(false);
+    setCampaignMode(false);
     setScreen("home");
     setSelected(null);
   }
@@ -432,7 +495,7 @@ export default function App() {
       <div className="glow glow-one" /><div className="glow glow-two" />
       <header className="topbar">
         <button className="brand-mark" onClick={backHome} aria-label="العودة للرئيسية">T<span>W</span>IST</button>
-        <span className="top-tag">لعبة التحديات</span>
+        <span className="top-tag">{campaignMode ? `الرحلة · ${campaignChapters[campaignChapter]?.title ?? ""}` : "كل جولة مفاجأة"}</span>
       </header>
 
       {screen === "home" && <section className="hero">
@@ -448,7 +511,8 @@ export default function App() {
             <button type="button" className={matchLength === 10 ? "active" : ""} onClick={() => setMatchLength(10)}><strong>عادية</strong><small>10 تحديات</small></button>
             <button type="button" className={matchLength === 15 ? "active" : ""} onClick={() => setMatchLength(15)}><strong>طويلة</strong><small>15 تحدياً</small></button>
           </div>
-          <button onClick={() => startGame()}>ابدأ اللعب الفردي <span>←</span></button>
+          <button onClick={() => startGame()}>مباراة سريعة <span>←</span></button>
+          <button className="home-campaign-button" onClick={() => setScreen("campaign")}>ابدأ رحلة TWIST 🗺️</button>
           <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}>العب مع أصحابك 👥</button>
           <button className="home-studio-button" onClick={() => setScreen("studio")}>صمّم تحديك ✍️</button>
           <div className="panel-foot">🎯 {matchLength} تحديات · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
@@ -458,15 +522,36 @@ export default function App() {
         <div className="how-to-play"><h3>كيف بتلعب؟</h3><p>كل جولة فيها 10 تحديات مختلفة، ومعظمها بين 10 و30 ثانية.</p><p>الإجابة الصحيحة بتعطيك 100 نقطة، ومعها مكافأة وقت تصل إلى 40 نقطة.</p><p>انتبه لقرارات TWIST المفاجئة، ونافس أصحابك بالغرف الخاصة.</p></div>
       </section>}
 
+      {screen === "campaign" && <section className="campaign-screen">
+        <div className="campaign-hero">
+          <span className="campaign-kicker">TWIST ORIGINAL CAMPAIGN</span>
+          <h2>رحلة <span>TWIST</span></h2>
+          <p>خمس مناطق. مهارات مختلفة. وكل فوز بيفتحلك باب جديد.</p>
+          <div className="campaign-progress"><span>تقدمك</span><strong>{campaignProgress.completedChapters.length} / 5</strong><div><i style={{ width: `${(campaignProgress.completedChapters.length / 5) * 100}%` }} /></div></div>
+        </div>
+        <div className="campaign-chapters">
+          {campaignChapters.map((chapter, index) => {
+            const unlocked = index <= campaignProgress.unlockedChapter;
+            const completed = campaignProgress.completedChapters.includes(index);
+            return <article className={`campaign-chapter ${unlocked ? "unlocked" : "locked"} ${completed ? "completed" : ""}`} key={chapter.title}>
+              <div className="chapter-number">{completed ? "✓" : unlocked ? String(index + 1).padStart(2, "0") : "🔒"}</div>
+              <div className="chapter-copy"><strong>{chapter.title}</strong><span>{chapter.subtitle}</span><small>{chapter.detail}</small></div>
+              <button disabled={!unlocked} onClick={() => startCampaign(index)}>{completed ? "العب مجدداً" : unlocked ? "ابدأ" : "مقفلة"}</button>
+            </article>;
+          })}
+        </div>
+        <button className="campaign-back" onClick={() => setScreen("home")}>العودة للرئيسية</button>
+      </section>}
+
       {screen === "studio" && <ChallengeStudio onClose={() => setScreen("home")} />}
 
       {screen === "game" && <section className="game-wrap">
-        <div className="game-heading"><span>أهلاً {nickname.trim() || "يا بطل"} 👋</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
+        <div className="game-heading"><span>{campaignMode ? `🗺️ ${campaignChapters[campaignChapter]?.title} · ${nickname.trim() || "المغامر"}` : `أهلاً ${nickname.trim() || "يا بطل"} 👋`}</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
         <div className="progress-track"><div className="progress-fill" style={{ width: `${((round + 1) / roundChallenges.length) * 100}%` }} /></div>
         <article className="challenge-card">
           <div className="challenge-meta"><span className="category-pill">تحدي مفاجأة</span><span className={isReaction ? "timer" : isUntimed ? "timer" : remaining <= 5 ? "timer danger" : "timer"}>{isReaction ? "⚡ انتبه للإشارة" : isUntimed ? "∞ بدون مؤقّت" : `⏱ ${remaining} ثانية`}</span></div>
           {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
-          <div className="round-kicker">{current.title}</div>
+          <div className="round-kicker">{campaignMode ? `مهمة ${round + 1} · ${current.category}` : current.title}</div>
           <h2>{current.prompt}</h2>
           {isTapCount ? <div className="tap-count-area">
             <p>اضغط أكبر عدد ممكن خلال 10 ثواني!</p>
@@ -525,12 +610,13 @@ export default function App() {
 
       {screen === "results" && <section className="results-wrap">
         <div className="eyebrow"><span className="pulse" /> خلصت الجولة!</div>
-        <h1 className="result-title">أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></h1>
+        <h1 className="result-title">{campaignMode ? <>اجتزت<br /><span>المرحلة!</span></> : <>أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></>}</h1>
         <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
+        {campaignMode && <div className={`campaign-win-note ${total >= 500 ? "passed" : "retry"}`}><strong>{total >= 500 ? `🏅 ${campaignChapters[campaignChapter]?.title} اكتملت!` : "لسه ما اجتزت المرحلة"}</strong><span>{total >= 500 ? (campaignChapter < 4 ? `فتحت المرحلة التالية: ${campaignChapters[campaignChapter + 1].title}` : "أنهيت الرحلة كاملة. صرت من أساطير TWIST!") : "اجمع 500 نقطة على الأقل حتى تفتح المنطقة التالية. جرّب مرة ثانية!"}</span><small>{total >= 1200 ? "⭐⭐⭐ أداء أسطوري" : total >= 900 ? "⭐⭐ أداء ممتاز" : total >= 500 ? "⭐ اجتزت المرحلة" : "الهدف: 500 نقطة"}</small></div>}
         {roomPlayers.length > 1 && <div className="room-results"><h3>🏆 ترتيب الغرفة</h3>{[...roomPlayers].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((player, index) => <div className="room-result-row" key={player.id}><strong>{index + 1}. {player.name}</strong><span>{player.finished ? `${player.score ?? 0} نقطة` : "لم ينهِ الجولة بعد"}</span></div>)}</div>}
         <div className="review-list"><h3>مراجعة الجولة</h3>{results.map((item, index) => <div className="review-row" key={index}><span className={item.correct ? "review-mark good-mark" : "review-mark"}>{item.correct ? "✓" : "×"}</span><div><strong>{index + 1}. {item.challenge.title}</strong><small>{item.challenge.kind && item.challenge.kind !== undefined ? (item.detail ?? item.challenge.note) : `${item.challenge.prompt} · الصحيح: ${item.challenge.options[item.challenge.answer]}`}</small></div><b>{item.points}</b></div>)}</div>
-        <div className="result-actions">{roomPlayers.length > 1 ? <button onClick={() => setScreen("rooms")}>العودة للغرفة 👥</button> : <button onClick={() => startGame()}>جولة جديدة ↻</button>}<button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
+        <div className="result-actions">{roomPlayers.length > 1 ? <button onClick={() => setScreen("rooms")}>العودة للغرفة 👥</button> : campaignMode ? <button onClick={() => startCampaign(total >= 500 ? Math.min(4, campaignChapter + 1) : campaignChapter)}>{total >= 500 && campaignChapter < 4 ? "المرحلة التالية ←" : "أعد المرحلة ↻"}</button> : <button onClick={() => startGame()}>جولة جديدة ↻</button>}<button className="secondary-button" onClick={backHome}>الرئيسية</button></div>
       </section>}
 
       <RoomLobby open={screen === "rooms"} active={screen === "rooms" || roomMode} nickname={nickname} onClose={() => setScreen("home")} makeRound={makeRoomRound} onStart={(payload) => startGame(payload)} gameResult={roomResult} onLeaderboard={setRoomPlayers} />
