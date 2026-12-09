@@ -84,7 +84,7 @@ const challengeBank: Challenge[] = [
   { category: "ترتيب", title: "من المطبخ للطاولة", prompt: "رتّب الخطوات المنطقية لتحضير الشاي.", options: ["صب الماء بالكوب", "اغلِ الماء", "ضع كيس الشاي", "أضف الماء الساخن", "أخرج الكيس"], answer: 0, seconds: 20, note: "ابدأ بالغلي، ثم ضع الكيس، أضف الماء، انتظر ثم أخرج الكيس وصبّه.", kind: "sorting", memorySequence: ["اغلِ الماء", "ضع كيس الشاي", "أضف الماء الساخن", "أخرج الكيس", "صب الماء بالكوب"] },
   { category: "كتابة", title: "الجواب بدون لف", prompt: "اكتب ناتج 125 + 275 - 80. بدون آلة حاسبة!", options: ["320"], answer: 0, seconds: 13, note: "125 + 275 = 400، ناقص 80 = 320.", kind: "typing" },
   { category: "كتابة", title: "كمّل النمط", prompt: "اكتب الرقم الناقص: 3، 6، 12، 24، ؟", options: ["48"], answer: 0, seconds: 12, note: "كل رقم يساوي ضعف السابق: 48.", kind: "typing" },
-  { category: "كتابة", title: "فك الشيفرة", prompt: "اكتب عكس كلمة (مقلوب) بسرعة.", options: ["بوبقم"], answer: 0, seconds: 12, note: "عكس ترتيب حروف مقلوب هو بوبقم.", kind: "typing" },
+  { category: "كتابة", title: "فك الشيفرة", prompt: "اكتب عكس كلمة (مقلوب) بسرعة.", options: ["بولقم"], answer: 0, seconds: 12, note: "عكس ترتيب حروف مقلوب هو بوبقم.", kind: "typing" },
   { category: "كتابة", title: "حساب تحت الضغط", prompt: "معك 7 صناديق، بكل صندوق 8 كرات. كم كرة عندك؟ اكتب الرقم فقط.", options: ["56"], answer: 0, seconds: 11, note: "7 × 8 = 56.", kind: "typing" },
   { category: "تقدير", title: "كم ثانية؟", prompt: "قدّر عدد الثواني في 3 دقائق ونصف.", options: [], answer: 0, seconds: 14, note: "210 ثوانٍ. كلما اقتربت زادت نقاطك.", kind: "estimation", targetNumber: 210, minValue: 120, maxValue: 300 },
   { category: "تقدير", title: "كم خطوة؟", prompt: "قدّر عدد الأيام في 18 أسبوعاً.", options: [], answer: 0, seconds: 14, note: "18 × 7 = 126 يوماً.", kind: "estimation", targetNumber: 126, minValue: 70, maxValue: 190 },
@@ -401,7 +401,7 @@ export default function App() {
     if (!isMemory || answered || memoryVisible || memoryOrder.length !== sequence.length) return;
     const correctPositions = memoryOrder.reduce((count, symbol, index) => count + (symbol === sequence[index] ? 1 : 0), 0);
     const points = Math.round((correctPositions / sequence.length) * 140);
-    const detail = `رتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من 4 بمكانها الصحيح.`;
+    const detail = `ترتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من 4 بمكانها الصحيح.`;
     setResults((items) => [...items, { correct: correctPositions === sequence.length, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
   }
