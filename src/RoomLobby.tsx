@@ -780,7 +780,14 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   function clearCanvas() {
     const canvas = drawCanvasRef.current;
     const context = canvas?.getContext("2d");
-    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    if (canvas && context) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (drawPhase === "chain" && drawImage) {
+        const background = new Image();
+        background.onload = () => context.drawImage(background, 0, 0, canvas.width, canvas.height);
+        background.src = drawImage;
+      }
+    }
     setDrawHasInk(false);
   }
 
