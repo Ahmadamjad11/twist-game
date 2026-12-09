@@ -521,29 +521,23 @@ export default function App() {
       </header>
 
       {screen === "home" && <section className="hero">
-        <div className="eyebrow"><span className="pulse" /> مستعد لشيء غير متوقع؟</div>
-        <h1>كل جولة<br /><span>مفاجأة!</span></h1>
-        <p className="subtitle">اختبر ذكاءك، سرعتك، وذاكرتك…<br />ولا تتوقع التحدي القادم.</p>
-        <div className="play-panel">
-          <label htmlFor="nickname">شو بنناديك؟</label>
-          <input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="اكتب اسمك المستعار" maxLength={18} />
-          <label className="match-length-label">اختار طول المباراة</label>
-          <div className="match-lengths" role="group" aria-label="طول المباراة">
-            <button type="button" className={matchLength === 5 ? "active" : ""} onClick={() => setMatchLength(5)}><strong>سريعة</strong><small>5 تحديات</small></button>
-            <button type="button" className={matchLength === 10 ? "active" : ""} onClick={() => setMatchLength(10)}><strong>عادية</strong><small>10 تحديات</small></button>
-            <button type="button" className={matchLength === 15 ? "active" : ""} onClick={() => setMatchLength(15)}><strong>طويلة</strong><small>15 تحدياً</small></button>
-          </div>
-          <button onClick={() => startGame()}>مباراة سريعة <span>←</span></button>
-          <button className="home-campaign-button" onClick={() => setScreen("campaign")}>ابدأ رحلة TWIST 🗺️</button>
-          <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}>العب مع أصحابك 👥</button>
-          <button className="home-studio-button" onClick={() => setScreen("studio")}>صمّم تحديك ✍️</button>
-          <div className="panel-foot">🎯 {matchLength} تحديات · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
-          {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
-        </div>
-        <div className="challenge-types"><span>🧠 ذاكرة</span><span>⚡ رد فعل</span><span>🎨 رسم</span><span>✍️ كتابة</span><span>🔀 ترتيب</span><span>🎯 تقدير</span><span>👆 نقر سريع</span><span>🧩 ألغاز ومعلومات</span></div>
-        <div className="how-to-play"><h3>كيف بتلعب؟</h3><p>اختار مباراة سريعة أو عادية أو طويلة؛ التحديات بتتبدل بين مهارات مختلفة، ومعظمها بين 10 و30 ثانية.</p><p>الإجابة الصحيحة بتعطيك 100 نقطة، ومعها مكافأة وقت تصل إلى 40 نقطة.</p><p>انتبه لقرارات TWIST المفاجئة، ونافس أصحابك بالغرف الخاصة.</p></div>
-      </section>}
-
+        <div className="home-topline"><span className="live-dot" /> اللعبة اللي ما بتعرف شو رح تعمل فيك</div>
+        <div className="hero-copy"><p className="hero-overline">مش اختبار. مش أسئلة محفوظة. مش لعب ممل.</p><h1>اقلب<br/><span>التوقعات.</span></h1><p className="subtitle">كل جولة بتقلب شكلها. ارسم، خبّص، ركّز، اكذب، خمن، ونافس. ما في طريقة واحدة تفوز فيها.</p></div>
+        <div className="play-panel"><div className="panel-heading"><span>01 / جهّز حالك</span><b>دخول سريع</b></div>
+          <label htmlFor="nickname">اسمك في ساحة اللعب</label><input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="شو بنناديك؟" maxLength={18} />
+          <label className="match-length-label">قديش بدك تتحمّل؟</label><div className="match-lengths" role="group" aria-label="طول المباراة">
+            <button type="button" className={matchLength === 5 ? "active" : ""} onClick={() => setMatchLength(5)}><strong>جرعة</strong><small>5 قلبات</small></button>
+            <button type="button" className={matchLength === 10 ? "active" : ""} onClick={() => setMatchLength(10)}><strong>جلسة</strong><small>10 قلبات</small></button>
+            <button type="button" className={matchLength === 15 ? "active" : ""} onClick={() => setMatchLength(15)}><strong>ماراثون</strong><small>15 قلبة</small></button></div>
+          <button className="home-main-cta" onClick={() => startGame()}>فجّر أول جولة <span>↗</span></button><div className="panel-foot">ما في تدريب طويل. ادخل والعب وتعلّم بالطريقة الصعبة.</div>
+          {highScore > 0 && <p className="best-score">رقمك القياسي <strong>{highScore}</strong> نقطة. لسه قابل للكسر.</p>}</div>
+        <div className="home-side-quests">
+          <button className="home-campaign-button" onClick={() => setScreen("campaign")}><span>02</span><strong>المهمات</strong><small>افتح مراحل وواجهات أصعب</small><b>↗</b></button>
+          <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}><span>03</span><strong>مع الشلّة</strong><small>غرف خاصة وفوضى جماعية</small><b>↗</b></button>
+          <button className="home-studio-button" onClick={() => setScreen("studio")}><span>04</span><strong>اخترع مصيبة</strong><small>اصنع تحديك بنفسك</small><b>↗</b></button></div>
+        <div className="challenge-types"><span>🎨 ارسم</span><span>🧠 تذكّر</span><span>⚡ تفاعل</span><span>🫨 ارتجل</span><span>🔀 رتّب</span><span>🎯 خمّن</span><span>👆 اكبس</span><span>🧩 فكّر</span></div>
+        <div className="how-to-play"><b>قانون TWIST الوحيد</b><p>إذا حسّيت إنك فهمت اللعبة… غالباً التحدي الجاي رح يثبت العكس.</p></div>
+      </section>
       {screen === "campaign" && <section className="campaign-screen">
         <div className="campaign-hero">
           <span className="campaign-kicker">TWIST ORIGINAL CAMPAIGN</span>
