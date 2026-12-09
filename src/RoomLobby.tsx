@@ -9,6 +9,8 @@ type Player = RoomPlayer;
 type DrawRound = { word: string };
 type GuessRecord = { id: string; name: string; answer: string };
 type DrawGuessResult = { name: string; artistName: string; answer: string; correct: boolean };
+type LiarClue = { id: string; clue: string; label: string };
+type LiarResultRow = { id: string; name: string; clue: string; votes: number; spy: boolean; points: number };
 type Message =
   | { type: "join"; id: string; name: string }
   | { type: "welcome"; id: string; name: string; players: Player[] }
@@ -22,6 +24,12 @@ type Message =
   | { type: "draw-guess"; id: string; name: string; answer: string }
   | { type: "draw-results"; players: Player[]; guesses: DrawGuessResult[] }
   | { type: "draw-cancel" }
+  | { type: "liar-private"; word: string }
+  | { type: "liar-clue"; id: string; name: string; clue: string }
+  | { type: "liar-clues"; clues: LiarClue[] }
+  | { type: "liar-vote"; id: string; targetId: string }
+  | { type: "liar-results"; players: Player[]; rows: LiarResultRow[]; citizenWord: string; spyWord: string; spyName: string }
+  | { type: "liar-cancel" }
   | { type: "error"; message: string };
 
 type Props = {
@@ -54,6 +62,14 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const [drawHasInk, setDrawHasInk] = useState(false);
   const [drawGuesses, setDrawGuesses] = useState<Record<string, GuessRecord>>({});
   const [drawResults, setDrawResults] = useState<{ guesses: DrawGuessResult[] } | null>(null);
+  const [liarPhase, setLiarPhase] = useState<"lobby" | "clue" | "vote" | "results">("lobby");
+  const [liarSecret, setLiarSecret] = useState("");
+  const [liarTimeLeft, setLiarTimeLeft] = useState(35);
+  const [liarClueText, setLiarClueText] = useState("");
+  const [liarSubmitted, setLiarSubmitted] = useState(false);
+  const [liarClues, setLiarClues] = useState<LiarClue[]>([]);
+  const [liarVote, setLiarVote] = useState("");
+  const [liarResults, setLiarResults] = useState<{ rows: LiarResultRow[]; citizenWord: string; spyWord: string; spyName: string } | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
@@ -65,6 +81,14 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   const drawAssignmentsRef = useRef<Record<string, string>>({});
   const drawAnswersRef = useRef<Record<string, string>>({});
   const roundActiveRef = useRef(false);
+  const liarPhaseRef = useRef<"lobby" | "clue" | "vote" | "results">("lobby");
+  const liarCluesRef = useRef<Record<string, { id: string; name: string; clue: string }>>({});
+  const liarVotesRef = useRef<Record<string, string>>({});
+  const liarSpyIdRef = useRef("");
+  const liarCitizenWordRef = useRef("");
+  const liarSpyWordRef = useRef("");
+  const liarFinishedRef = useRef(false);
+  liarPhaseRef.current = liarPhase;
   drawRoundRef.current = drawRound;
   roleRef.current = role;
   playersRef.current = players;
@@ -93,8 +117,27 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     setDrawHasInk(false);
   }
 
+  function resetLiar() {
+    liarPhaseRef.current = "lobby";
+    setLiarPhase("lobby");
+    setLiarSecret("");
+    setLiarClueText("");
+    setLiarSubmitted(false);
+    setLiarClues([]);
+    setLiarVote("");
+    setLiarResults(null);
+    setLiarTimeLeft(35);
+    liarCluesRef.current = {};
+    liarVotesRef.current = {};
+    liarSpyIdRef.current = "";
+    liarCitizenWordRef.current = "";
+    liarSpyWordRef.current = "";
+    liarFinishedRef.current = false;
+  }
+
   function cleanRoom() {
     resetDraw();
+    resetLiar();
     connectionsRef.current.forEach((connection) => connection.close());
     connectionsRef.current.clear();
     peerRef.current?.destroy();
@@ -219,6 +262,126 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (Object.keys(drawImagesRef.current).length >= playersRef.current.length) assignDrawings();
   }
 
+  const liarWordPairs = [
+    ["موز", "تفاح"], ["مطار", "محطة قطار"], ["قهوة", "شاي"], ["بحر", "مسبح"],
+    ["عرس", "حفلة تخرج"], ["قطة", "كلب"], ["بيتزا", "برغر"], ["شتاء", "صيف"],
+    ["مدرسة", "جامعة"], ["طائرة", "سفينة"], ["مفتاح", "ريموت"], ["طبيب", "ممرض"]
+  ];
+
+  function startLiarGame() {
+    if (role !== "host" || players.length < 3 || roundActiveRef.current) return;
+    roundActiveRef.current = true;
+    const pair = liarWordPairs[Math.floor(Math.random() * liarWordPairs.length)];
+    const spy = players[Math.floor(Math.random() * players.length)];
+    liarCitizenWordRef.current = pair[0];
+    liarSpyWordRef.current = pair[1];
+    liarSpyIdRef.current = spy.id;
+    liarCluesRef.current = {};
+    liarVotesRef.current = {};
+    liarFinishedRef.current = false;
+    setLiarClues([]);
+    setLiarResults(null);
+    setLiarClueText("");
+    setLiarVote("");
+    setLiarSubmitted(false);
+    setLiarTimeLeft(35);
+    const hostId = peerRef.current?.id ?? players[0].id;
+    setLiarSecret(spy.id === hostId ? pair[1] : pair[0]);
+    liarPhaseRef.current = "clue";
+    setLiarPhase("clue");
+    setPlayers((current) => current.map((player) => ({ ...player, finished: false })));
+    players.forEach((player) => {
+      if (player.id !== hostId) connectionsRef.current.get(player.id)?.send({ type: "liar-private", word: player.id === spy.id ? pair[1] : pair[0] });
+    });
+  }
+
+  function revealLiarClues() {
+    if (roleRef.current !== "host" || liarPhaseRef.current !== "clue") return;
+    const submitted = Object.values(liarCluesRef.current);
+    if (submitted.length < 3) {
+      setError("لازم 3 لاعبين على الأقل يرسلوا تلميحهم.");
+      cancelLiarGame();
+      return;
+    }
+    const anonymous = [...submitted].sort(() => Math.random() - 0.5).map((item, index) => ({
+      id: item.id, clue: item.clue, label: String.fromCharCode(65 + index)
+    }));
+    setLiarClues(anonymous);
+    setLiarVote("");
+    setLiarSubmitted(false);
+    setLiarTimeLeft(20);
+    liarPhaseRef.current = "vote";
+    setLiarPhase("vote");
+    broadcast({ type: "liar-clues", clues: anonymous });
+  }
+
+  function finishLiarRound() {
+    if (roleRef.current !== "host" || liarPhaseRef.current !== "vote" || liarFinishedRef.current) return;
+    liarFinishedRef.current = true;
+    const votes = liarVotesRef.current;
+    const counts: Record<string, number> = {};
+    Object.values(votes).forEach((targetId) => { counts[targetId] = (counts[targetId] ?? 0) + 1; });
+    const spyId = liarSpyIdRef.current;
+    const spyVotes = counts[spyId] ?? 0;
+    const spyEscaped = spyVotes === 0;
+    const clueById = liarCluesRef.current;
+    const rows: LiarResultRow[] = playersRef.current.map((player) => {
+      const isSpy = player.id === spyId;
+      const points = isSpy ? (spyEscaped ? 4 : 0) : (votes[player.id] === spyId ? 2 : 0);
+      return { id: player.id, name: player.name, clue: clueById[player.id]?.clue ?? "لم يرسل تلميحاً", votes: counts[player.id] ?? 0, spy: isSpy, points };
+    });
+    const ranked = playersRef.current.map((player) => {
+      const row = rows.find((item) => item.id === player.id);
+      return { ...player, score: (player.score ?? 0) + (row?.points ?? 0), correct: row?.points ?? 0, finished: true };
+    }).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    const spyName = playersRef.current.find((player) => player.id === spyId)?.name ?? "المخادع";
+    const result = { rows, citizenWord: liarCitizenWordRef.current, spyWord: liarSpyWordRef.current, spyName };
+    setPlayers(ranked);
+    setLiarResults(result);
+    setLiarPhase("results");
+    liarPhaseRef.current = "results";
+    roundActiveRef.current = false;
+    broadcast({ type: "liar-results", players: ranked, ...result });
+  }
+
+  function recordLiarClue(entry: { id: string; name: string; clue: string }) {
+    if (roleRef.current !== "host" || liarPhaseRef.current !== "clue" || liarCluesRef.current[entry.id]) return;
+    const clue = entry.clue.trim().slice(0, 70);
+    if (!clue) return;
+    liarCluesRef.current = { ...liarCluesRef.current, [entry.id]: { ...entry, clue } };
+    if (Object.keys(liarCluesRef.current).length >= playersRef.current.length) revealLiarClues();
+  }
+
+  function recordLiarVote(entry: { id: string; targetId: string }) {
+    if (roleRef.current !== "host" || liarPhaseRef.current !== "vote" || liarVotesRef.current[entry.id]) return;
+    if (!playersRef.current.some((player) => player.id === entry.targetId)) return;
+    liarVotesRef.current = { ...liarVotesRef.current, [entry.id]: entry.targetId };
+    if (Object.keys(liarVotesRef.current).length >= playersRef.current.length) finishLiarRound();
+  }
+
+  function submitLiarClue() {
+    const clue = liarClueText.trim();
+    if (liarPhase !== "clue" || liarSubmitted || !clue) return;
+    const entry = { id: peerRef.current?.id ?? "player", name: nickname.trim() || "لاعب", clue };
+    setLiarSubmitted(true);
+    if (role === "host") recordLiarClue(entry);
+    else broadcast({ type: "liar-clue", ...entry });
+  }
+
+  function submitLiarVote() {
+    if (liarPhase !== "vote" || liarSubmitted || !liarVote) return;
+    const entry = { id: peerRef.current?.id ?? "player", targetId: liarVote };
+    setLiarSubmitted(true);
+    if (role === "host") recordLiarVote(entry);
+    else broadcast({ type: "liar-vote", ...entry });
+  }
+
+  function cancelLiarGame() {
+    if (roleRef.current === "host") broadcast({ type: "liar-cancel" });
+    resetLiar();
+    roundActiveRef.current = false;
+  }
+
   function handleHostMessage(data: unknown) {
     const message = data as Message;
     if (!message || typeof message !== "object") return;
@@ -243,6 +406,8 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     }
     if (message.type === "draw-image") recordDrawImage({ id: message.id, name: message.name, image: message.image });
     if (message.type === "draw-guess") recordDrawGuess({ id: message.id, name: message.name, answer: message.answer });
+    if (message.type === "liar-clue") recordLiarClue({ id: message.id, name: message.name, clue: message.clue });
+    if (message.type === "liar-vote") recordLiarVote({ id: message.id, targetId: message.targetId });
     if (message.type === "draw-cancel") resetDraw();
     if (message.type === "result") {
       setPlayers((current) => {
@@ -262,6 +427,33 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       setPlayers(message.players);
       setConnected(true);
       setStatus("متصل بالغرفة. استنى المضيف يبدأ الجولة.");
+    }
+    if (message.type === "liar-private") {
+      setLiarSecret(message.word);
+      setLiarClueText("");
+      setLiarSubmitted(false);
+      setLiarTimeLeft(35);
+      setLiarPhase("clue");
+      liarPhaseRef.current = "clue";
+    }
+    if (message.type === "liar-clues") {
+      setLiarClues(message.clues);
+      setLiarVote("");
+      setLiarSubmitted(false);
+      setLiarTimeLeft(20);
+      setLiarPhase("vote");
+      liarPhaseRef.current = "vote";
+    }
+    if (message.type === "liar-results") {
+      setPlayers(message.players);
+      setLiarResults({ rows: message.rows, citizenWord: message.citizenWord, spyWord: message.spyWord, spyName: message.spyName });
+      setLiarPhase("results");
+      liarPhaseRef.current = "results";
+      roundActiveRef.current = false;
+    }
+    if (message.type === "liar-cancel") {
+      resetLiar();
+      roundActiveRef.current = false;
     }
     if (message.type === "draw-start") {
       const active: DrawRound = { word: message.word };
@@ -461,6 +653,18 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
   }, [drawRound, drawPhase]);
 
+  useEffect(() => {
+    if (liarPhase !== "clue" && liarPhase !== "vote") return;
+    const timer = window.setInterval(() => setLiarTimeLeft((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [liarPhase]);
+
+  useEffect(() => {
+    if (liarTimeLeft !== 0 || roleRef.current !== "host") return;
+    if (liarPhaseRef.current === "clue") revealLiarClues();
+    else if (liarPhaseRef.current === "vote") finishLiarRound();
+  }, [liarTimeLeft]);
+
   function startRoomGame() {
     if (role !== "host" || players.length < 2 || roundActiveRef.current) return;
     roundActiveRef.current = true;
@@ -476,7 +680,27 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
     <section className="room-screen">
       <div className="room-card">
         <div className="room-heading"><span className="room-kicker">TWIST MULTIPLAYER</span><h2>اللعب مع الأصحاب</h2><p>غرف خاصة من 2 إلى 8 لاعبين، وكل واحد يلعب جولته وبعدين نقارن النتائج.</p></div>
-        {drawRound && drawPhase !== "lobby" ? <div className="draw-game-panel">
+        {liarPhase !== "lobby" ? <div className="liar-game-panel">
+          <div className="liar-top"><span>🕵️ مين الكذّاب؟</span><strong>{liarPhase === "clue" ? `وقت التلميح: ${liarTimeLeft}ث` : liarPhase === "vote" ? `وقت التصويت: ${liarTimeLeft}ث` : "انكشفت الأوراق"}</strong></div>
+          {liarPhase === "clue" && <div className="liar-secret-card">
+            <small>كلمتك السرية — لا تفرجيها لحدا!</small><strong>{liarSecret}</strong>
+            <p>كل اللاعبين معهم كلمة قريبة من بعض، لكن لاعب واحد معه كلمة مختلفة. اكتب تلميحاً قصيراً يثبت إنك فاهم الكلمة بدون ما تكشفها مباشرة.</p>
+            {!liarSubmitted ? <><input value={liarClueText} onChange={(event) => setLiarClueText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submitLiarClue(); }} maxLength={70} placeholder="اكتب تلميحك..." /><button onClick={submitLiarClue} disabled={!liarClueText.trim()}>إرسال التلميح</button></> : <p className="liar-waiting">وصل تلميحك. استنى باقي اللاعبين…</p>}
+          </div>}
+          {liarPhase === "vote" && <div className="liar-vote-area">
+            <h3>مين صاحب الكلمة المختلفة؟</h3><p>اقرأ التلميحات بدون أسماء، وحاول تكتشف مين الكذّاب.</p>
+            <div className="liar-clue-list">{liarClues.map((item) => <button key={item.id} className={liarVote === item.id ? "selected" : ""} onClick={() => { if (!liarSubmitted) setLiarVote(item.id); }} disabled={liarSubmitted}><strong>اللاعب {item.label}</strong><span>{item.clue}</span></button>)}</div>
+            {!liarSubmitted ? <button className="liar-submit-vote" onClick={submitLiarVote} disabled={!liarVote}>صوّت على الكذّاب</button> : <p className="liar-waiting">تم تسجيل تصويتك بسرية…</p>}
+          </div>}
+          {liarPhase === "results" && liarResults && <div className="liar-results-area">
+            <h3>انكشفت الحقيقة!</h3><p>الكذّاب كان <strong>{liarResults.spyName}</strong>، وكلمته كانت <strong>{liarResults.spyWord}</strong> بينما كلمة البقية <strong>{liarResults.citizenWord}</strong>.</p>
+            {liarResults.rows.map((row) => <div className="liar-result-row" key={row.id}><span>{row.spy ? "🕵️" : "🎭"} {row.name} — {row.clue}</span><strong>{row.votes} صوت · +{row.points}</strong></div>)}
+            <p className="liar-scoring-note">اكتشاف الكذّاب = نقطتين. هروبه بدون أي صوت = 4 نقاط إله.</p>
+            <button onClick={cancelLiarGame}>العودة للغرفة</button>
+          </div>}
+          {liarPhase !== "results" && role === "host" && <button className="room-back" onClick={cancelLiarGame}>إلغاء الجولة</button>}
+        </div> : null}
+        {liarPhase !== "lobby" ? null : drawRound && drawPhase !== "lobby" ? <div className="draw-game-panel">
           <div className="draw-game-top"><span>🎨 الكل يرسم بنفس الوقت</span><small>{drawPhase === "artist" ? `باقي ${drawTimeLeft} ثانية` : drawPhase === "guess" ? "وصلتك رسمة مجهولة" : "تحدي جماعي"}</small></div>
           {drawPhase === "artist" && <><h3>ارسم: <strong>{drawRound.word}</strong></h3><p>كل لاعب عنده كلمة سرية مختلفة. ارسمها خلال 30 ثانية بدون كتابة حروف!</p><canvas ref={drawCanvasRef} className="room-draw-canvas" width={720} height={360} onPointerDown={beginCanvas} onPointerMove={moveCanvas} onPointerUp={endCanvas} onPointerCancel={endCanvas} /><div className="draw-controls"><button onClick={clearCanvas}>مسح</button><button onClick={() => submitDrawing()} disabled={!drawHasInk}>إرسال رسمتي</button></div></>}
           {drawPhase === "waiting" && <div className="draw-waiting"><p>وصل رسمك! جاري توزيع الرسومات عشوائياً بدون أسماء أصحابها…</p></div>}
@@ -493,7 +717,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
           <p className="room-status">{status}</p>
           {error && <p className="room-error">{error}</p>}
           <div className="room-player-list"><strong>اللاعبون ({players.length}/8)</strong>{players.map((player, index) => <div className="room-player" key={player.id}><span>{index === 0 ? "👑" : "🎮"} {player.name}</span><small>{player.finished ? `${player.score ?? 0} نقطة` : "جاهز"}</small></div>)}</div>
-          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم والتخمين 🎨</button></>}
+          {role === "host" && <><button className="room-start" onClick={startRoomGame} disabled={!connected || players.length < 2 || roundActiveRef.current}>ابدأ جولة التحديات ({players.length}/8)</button><button className="room-draw-start" onClick={startDrawGuess} disabled={!connected || players.length < 2 || roundActiveRef.current}>تحدي الرسم والتخمين 🎨</button><button className="liar-start-button" onClick={startLiarGame} disabled={!connected || players.length < 3 || roundActiveRef.current}>مين الكذّاب؟ 🕵️ <small>3–8 لاعبين</small></button></>}
           {role === "guest" && <p className="room-wait">المضيف رح يبدأ الجولة لما الكل يكون جاهز.</p>}
           <button className="room-back" onClick={() => { cleanRoom(); onClose(); }}>مغادرة الغرفة</button>
         </div>}
