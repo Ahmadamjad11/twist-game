@@ -179,3 +179,16 @@ footer{max-width:1100px;margin:60px auto 0;display:flex;justify-content:space-be
 .sab-submit:disabled{opacity:.4}
 .sab-vote h3,.sab-results h3{margin:0;color:#f8fafc;font-size:20px}
 .sab-results>p strong{color:#fbbf24}
+
+/* Gameplay polish: clearer feedback, touch targets, and longer memory sequences. */
+.memory-options{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));max-width:100%}
+.memory-sequence,.memory-picked{flex-wrap:wrap}
+.challenge-card{animation:twist-card-in .28s ease-out both}
+.challenge-card .category-pill{font-weight:900;letter-spacing:.2px}
+.challenge-card h2{overflow-wrap:anywhere}
+.option-button:focus-visible,.memory-options button:focus-visible,.tap-count-button:focus-visible,.reaction-target:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+.feedback{animation:twist-feedback-in .22s ease-out both}
+.game-foot strong{font-variant-numeric:tabular-nums;text-shadow:0 0 22px #fbbf2440}
+@keyframes twist-card-in{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes twist-feedback-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){.app-shell{padding:18px 14px 18px}.game-wrap{margin:28px auto 0}.challenge-card{margin-top:16px;padding:18px}.challenge-card h2{font-size:clamp(20px,5.4vw,27px);margin-bottom:18px}.game-heading{font-size:11px}.memory-options{grid-template-columns:repeat(auto-fit,minmax(48px,1fr))}}

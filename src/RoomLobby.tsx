@@ -291,18 +291,40 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
   function assignFinalDrawings() {
     if (roleRef.current !== "host") return;
     const ids = Object.keys(drawImagesRef.current);
-    let shuffled = [...ids];
-    let valid = false;
-    for (let attempt = 0; attempt < 1000; attempt += 1) {
-      shuffled = [...ids].sort(() => Math.random() - 0.5);
-      if (ids.every((guesserId, index) => {
-        const originalArtistId = shuffled[index];
-        return guesserId !== originalArtistId && guesserId !== drawChainArtistsRef.current[originalArtistId];
-      })) { valid = true; break; }
+    if (ids.length < 3 || ids.some((id) => !drawChainArtistsRef.current[id] || !drawFinalImagesRef.current[id])) {
+      setError("تعذر تجهيز كل الرسومات. ألغينا الجولة حتى ما ينحسب دور لاعب بشكل خاطئ.");
+      broadcast({ type: "draw-cancel" });
+      resetDraw();
+      return;
     }
-    if (!valid) shuffled = ids.map((_, index) => ids[(index + 2) % ids.length]);
+    // Find a complete one-to-one assignment. Every guesser must receive a
+    // drawing from someone else and must not be the person who continued it.
+    const guessers = shuffle(ids);
     const assignments: Record<string, string> = {};
-    ids.forEach((guesserId, index) => { assignments[guesserId] = shuffled[index]; });
+    const usedOriginals = new Set<string>();
+    function matchDrawing(index: number): boolean {
+      if (index >= guessers.length) return true;
+      const guesserId = guessers[index];
+      const candidates = shuffle(ids.filter((originalArtistId) =>
+        originalArtistId !== guesserId &&
+        drawChainArtistsRef.current[originalArtistId] !== guesserId &&
+        !usedOriginals.has(originalArtistId)
+      ));
+      for (const originalArtistId of candidates) {
+        assignments[guesserId] = originalArtistId;
+        usedOriginals.add(originalArtistId);
+        if (matchDrawing(index + 1)) return true;
+        usedOriginals.delete(originalArtistId);
+        delete assignments[guesserId];
+      }
+      return false;
+    }
+    if (!matchDrawing(0)) {
+      setError("ما قدرنا نوزّع الرسومات بعدل بين اللاعبين. جرّب جولة جديدة.");
+      broadcast({ type: "draw-cancel" });
+      resetDraw();
+      return;
+    }
     drawAssignmentsRef.current = assignments;
     ids.forEach(guesserId => {
       const originalArtistId = assignments[guesserId];
