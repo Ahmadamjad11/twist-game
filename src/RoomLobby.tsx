@@ -131,6 +131,7 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
 
   function cleanRoom() {
     resetDraw();
+    resetLiar();
     connectionsRef.current.forEach((connection) => connection.close());
     connectionsRef.current.clear();
     peerRef.current?.destroy();
