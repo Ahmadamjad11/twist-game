@@ -23,7 +23,13 @@ type Message =
   | { type: "draw-assignment"; image: string }
   | { type: "draw-guess"; id: string; name: string; answer: string }
   | { type: "draw-results"; players: Player[]; guesses: DrawGuessResult[] }
-  | { type: "draw-cancel" }\n  | { type: "liar-private"; word: string }\n  | { type: "liar-clue"; id: string; name: string; clue: string }\n  | { type: "liar-clues"; clues: LiarClue[] }\n  | { type: "liar-vote"; id: string; targetId: string }\n  | { type: "liar-results"; players: Player[]; rows: LiarResultRow[]; citizenWord: string; spyWord: string; spyName: string }\n  | { type: "liar-cancel" }
+  | { type: "draw-cancel" }
+  | { type: "liar-private"; word: string }
+  | { type: "liar-clue"; id: string; name: string; clue: string }
+  | { type: "liar-clues"; clues: LiarClue[] }
+  | { type: "liar-vote"; id: string; targetId: string }
+  | { type: "liar-results"; players: Player[]; rows: LiarResultRow[]; citizenWord: string; spyWord: string; spyName: string }
+  | { type: "liar-cancel" }
   | { type: "error"; message: string };
 
 type Props = {
@@ -399,7 +405,9 @@ export default function RoomLobby({ open, active, nickname, onClose, makeRound, 
       });
     }
     if (message.type === "draw-image") recordDrawImage({ id: message.id, name: message.name, image: message.image });
-    if (message.type === "draw-guess") recordDrawGuess({ id: message.id, name: message.name, answer: message.answer });\n    if (message.type === "liar-clue") recordLiarClue({ id: message.id, name: message.name, clue: message.clue });\n    if (message.type === "liar-vote") recordLiarVote({ id: message.id, targetId: message.targetId });
+    if (message.type === "draw-guess") recordDrawGuess({ id: message.id, name: message.name, answer: message.answer });
+    if (message.type === "liar-clue") recordLiarClue({ id: message.id, name: message.name, clue: message.clue });
+    if (message.type === "liar-vote") recordLiarVote({ id: message.id, targetId: message.targetId });
     if (message.type === "draw-cancel") resetDraw();
     if (message.type === "result") {
       setPlayers((current) => {
