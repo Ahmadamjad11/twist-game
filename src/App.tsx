@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import RoomLobby, { type RoomPlayer, type RoomStartPayload } from "./RoomLobby";
 import ChallengeStudio from "./ChallengeStudio";
+import WorldMapChallenge, { type MapPoint } from "./WorldMapChallenge";
 
 export type Challenge = {
   category: string;
@@ -10,17 +11,33 @@ export type Challenge = {
   answer: number;
   seconds: number;
   note: string;
-  kind?: "reaction" | "memory" | "drawing" | "typing" | "sorting" | "estimation" | "tap-count";
+  kind?: "reaction" | "memory" | "drawing" | "typing" | "sorting" | "estimation" | "tap-count" | "map";
   memorySequence?: string[];
   targetNumber?: number;
   minValue?: number;
   maxValue?: number;
   drawPrompt?: string;
+  targetLat?: number;
+  targetLng?: number;
+  targetName?: string;
 };
 
 const drawingPrompts = ["ديناصور يشتغل سائق تكسي", "قطة متورطة بسرقة بيتزا", "روبوت واقع بالحب", "ملك نسي تاجه", "سمكة تحلم تطير", "فضائي يطلب شاورما", "دجاجة تهرب من امتحان", "زرافة تلعب كرة سلة", "وحش لطيف يخاف من فأر", "سيارة عندها اكتئاب", "بطريق على شاطئ العقبة", "قرصان يبحث عن ريموت", "تنين يطفئ شمعة", "نملة تحمل ثلاجة", "كلب صار مدير شركة", "قمر يلبس نظارات", "موزة تعمل مقابلة عمل", "أخطبوط يعزف درامز", "صاروخ ضايع بالطريق", "كنبة تطير فوق عمّان"];
 
 const challengeBank: Challenge[] = [
+  { category: "خرائط", title: "وين عمّان؟", prompt: "حط الدبوس على عمّان — لا تضيّعها!", options: [], answer: 0, seconds: 32, note: "عمّان في شمال الأردن، شرق البحر المتوسط.", kind: "map", targetLat: 31.9539, targetLng: 35.9106, targetName: "عمّان" },
+  { category: "خرائط", title: "طوكيو تحت المجهر", prompt: "حدد موقع العاصمة اليابانية طوكيو على الخريطة.", options: [], answer: 0, seconds: 32, note: "طوكيو تقع على الساحل الشرقي لجزيرة هونشو في اليابان.", kind: "map", targetLat: 35.6762, targetLng: 139.6503, targetName: "طوكيو" },
+  { category: "خرائط", title: "وين برج إيفل؟", prompt: "وصل الدبوس إلى باريس، عاصمة فرنسا.", options: [], answer: 0, seconds: 32, note: "باريس في شمال فرنسا وعلى نهر السين.", kind: "map", targetLat: 48.8566, targetLng: 2.3522, targetName: "باريس" },
+  { category: "خرائط", title: "تحدي النيل", prompt: "حدد القاهرة على الخريطة. قربك من دلتا النيل بيفرق!", options: [], answer: 0, seconds: 32, note: "القاهرة تقع شمال مصر قرب دلتا النيل.", kind: "map", targetLat: 30.0444, targetLng: 31.2357, targetName: "القاهرة" },
+  { category: "خرائط", title: "التفاحة الكبيرة", prompt: "وين نيويورك؟ حددها على الساحل الشرقي لأمريكا.", options: [], answer: 0, seconds: 32, note: "نيويورك في شمال شرق الولايات المتحدة.", kind: "map", targetLat: 40.7128, targetLng: -74.006, targetName: "نيويورك" },
+  { category: "خرائط", title: "آخر الدنيا؟", prompt: "حط الدبوس على سيدني في أستراليا.", options: [], answer: 0, seconds: 32, note: "سيدني تقع على الساحل الشرقي لأستراليا.", kind: "map", targetLat: -33.8688, targetLng: 151.2093, targetName: "سيدني" },
+  { category: "خرائط", title: "طرف أفريقيا", prompt: "حدد كيب تاون عند الطرف الجنوبي لأفريقيا.", options: [], answer: 0, seconds: 32, note: "كيب تاون في جنوب غرب جنوب أفريقيا.", kind: "map", targetLat: -33.9249, targetLng: 18.4241, targetName: "كيب تاون" },
+  { category: "خرائط", title: "إيقاع البرازيل", prompt: "وين ريو دي جانيرو؟ قرّب من الساحل البرازيلي.", options: [], answer: 0, seconds: 32, note: "ريو دي جانيرو على الساحل الأطلسي في جنوب شرق البرازيل.", kind: "map", targetLat: -22.9068, targetLng: -43.1729, targetName: "ريو دي جانيرو" },
+  { category: "خرائط", title: "بين قارتين", prompt: "حدد إسطنبول، المدينة اللي تمتد بين أوروبا وآسيا.", options: [], answer: 0, seconds: 32, note: "إسطنبول تقع شمال غرب تركيا على مضيق البوسفور.", kind: "map", targetLat: 41.0082, targetLng: 28.9784, targetName: "إسطنبول" },
+  { category: "خرائط", title: "وسط المكسيك", prompt: "حط الدبوس على مكسيكو سيتي.", options: [], answer: 0, seconds: 32, note: "مكسيكو سيتي تقع في وسط جنوب المكسيك.", kind: "map", targetLat: 19.4326, targetLng: -99.1332, targetName: "مكسيكو سيتي" },
+  { category: "خرائط", title: "مدينة الألوان", prompt: "وين مومباي؟ دور على الساحل الغربي للهند.", options: [], answer: 0, seconds: 32, note: "مومباي تقع على الساحل الغربي للهند.", kind: "map", targetLat: 19.076, targetLng: 72.8777, targetName: "مومباي" },
+  { category: "خرائط", title: "روما يا روما", prompt: "حدد روما في قلب إيطاليا.", options: [], answer: 0, seconds: 32, note: "روما تقع في وسط غرب إيطاليا.", kind: "map", targetLat: 41.9028, targetLng: 12.4964, targetName: "روما" },
+
   { category: "إبداع", title: "ارسمها بسرعة!", prompt: "ارسم الشيء المطلوب بدون ما تكتب اسمه أو حروف تدل عليه.", options: [], answer: 0, seconds: 30, note: "النقاط على إكمال الرسم؛ التقييم الفني الحقيقي رح يكون في اللعب الجماعي.", kind: "drawing" },
   { category: "رد فعل", title: "لا ترمش!", prompt: "استنى الإشارة واضغط بأسرع ما يمكن.", options: [], answer: 0, seconds: 15, note: "كل ما كانت استجابتك أسرع، نقاطك أعلى.", kind: "reaction" },
   { category: "ذاكرة", title: "رتّبها من ذاكرتك", prompt: "احفظ الرموز بالترتيب، وبعدها أعد ترتيبها كما ظهرت.", options: ["🍋", "🚀", "🐼", "🎈"], answer: 0, seconds: 20, note: "الذاكرة القوية تلتقط الترتيب، مش الرموز بس.", kind: "memory", memorySequence: ["🍋", "🚀", "🐼", "🎈"] },
@@ -144,6 +161,28 @@ type Result = {
   detail?: string;
 };
 
+
+function distanceInKm(a: MapPoint, b: MapPoint): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const dLat = radians(b.lat - a.lat);
+  const dLng = radians(b.lng - a.lng);
+  const lat1 = radians(a.lat);
+  const lat2 = radians(b.lat);
+  const haversine = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
+function pointsForMapDistance(distance: number): number {
+  if (distance <= 20) return 100;
+  if (distance <= 80) return 95;
+  if (distance <= 200) return 85;
+  if (distance <= 500) return 70;
+  if (distance <= 1000) return 55;
+  if (distance <= 2000) return 35;
+  if (distance <= 4000) return 20;
+  return 5;
+}
+
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -192,7 +231,9 @@ function createRound(count = 10): Challenge[] {
     if (index === -1) index = pool.findIndex((item) => item.category !== previousCategory);
     if (index === -1) index = 0;
     const chosen = pool.splice(index, 1)[0];
-    if (chosen.kind === "drawing") {
+    if (chosen.kind === "map") {
+      picked.push({ ...chosen, options: [] });
+    } else if (chosen.kind === "drawing") {
       picked.push({ ...chosen, drawPrompt: shuffle(drawingPrompts)[0] });
     } else if (chosen.kind === "memory") {
       const sequence = shuffle(chosen.memorySequence ?? chosen.options);
@@ -268,6 +309,7 @@ export default function App() {
   const drawingActiveRef = useRef(false);
   const lastDrawingPointRef = useRef<{ x: number; y: number } | null>(null);
   const [drawingStrokes, setDrawingStrokes] = useState(0);
+  const [mapGuess, setMapGuess] = useState<MapPoint | null>(null);
   const [highScore, setHighScore] = useState(() => {
     try { return Number(localStorage.getItem("twist-high-score") || 0); }
     catch { return 0; }
@@ -284,6 +326,7 @@ export default function App() {
   const isSorting = current?.kind === "sorting";
   const isEstimation = current?.kind === "estimation";
   const isTapCount = current?.kind === "tap-count";
+  const isMap = current?.kind === "map";
   const isTwistChallenge = round === twistRound && twistRule !== null;
   const isUntimed = isTwistChallenge && twistRule?.type === "no-timer";
   const firstOptionLocked = isTwistChallenge && twistRule?.type === "ban-first";
@@ -294,6 +337,7 @@ export default function App() {
     setEstimateValue(current?.minValue ?? 350);
     setTapCount(0);
     if (isSorting) setMemoryOrder([]);
+    setMapGuess(null);
   }, [screen, round]);
 
   useEffect(() => {
@@ -306,6 +350,18 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== "game" || remaining !== 0 || answered || isUntimed || isReaction) return;
+    if (isMap) {
+      if (!mapGuess) {
+        setResults((items) => [...items, { correct: false, points: 0, choice: -1, challenge: current, detail: `ما حطّيت دبوس. الموقع الصحيح: ${current.targetName}.` }]);
+      } else {
+        const distance = distanceInKm(mapGuess, { lat: current.targetLat ?? 0, lng: current.targetLng ?? 0 });
+        const basePoints = pointsForMapDistance(distance);
+        const points = applyTwistPoints(basePoints);
+        setResults((items) => [...items, { correct: distance <= 100, points, choice: 0, challenge: current, detail: `بعدك عن ${current.targetName}: ${Math.round(distance)} كم · تقييم القرب: ${basePoints}/100 نقطة.` }]);
+      }
+      setSelected(0);
+      return;
+    }
     if (isTapCount) {
       const points = applyTwistPoints(Math.min(100, tapCount * 5));
       setResults((items) => [...items, { correct: tapCount > 0, points, choice: tapCount, challenge: current, detail: `عدد ضغطاتك: ${tapCount} · حصلت على ${points} نقطة.` }]);
@@ -314,7 +370,7 @@ export default function App() {
     }
     setResults((items) => [...items, { correct: false, points: 0, choice: -1, challenge: current }]);
     setSelected(-1);
-  }, [screen, remaining, answered, current, isUntimed, isReaction, isTapCount, tapCount]);
+  }, [screen, remaining, answered, current, isUntimed, isReaction, isTapCount, isMap, mapGuess, tapCount]);
 
   useEffect(() => {
     if (screen !== "game" || !isMemory || answered) return;
@@ -386,6 +442,16 @@ export default function App() {
     return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
   }
 
+
+  function startMapGame() {
+    const mapChallenges = shuffle(challengeBank.filter((item) => item.kind === "map")).slice(0, 5);
+    startGame({
+      challenges: mapChallenges,
+      twistRule: { id: "map-hunt", title: "صيّاد المواقع", description: "كل ما كان دبوسك أقرب للمكان الحقيقي، نقاطك أعلى. ضربة دقيقة ممكن تقلب النتيجة!", type: "double" },
+      twistRound: 4,
+    }, "solo");
+  }
+
   function startGame(roomPayload?: RoomStartPayload, mode: "solo" | "room" | "campaign" = roomPayload ? "room" : "solo") {
     const generated = roomPayload ?? (mode === "campaign" ? {
       challenges: createCampaignRound(10, campaignChapter),
@@ -412,6 +478,7 @@ export default function App() {
     setEstimateValue(nextChallenges[0].minValue ?? 350);
     setTapCount(0);
     setDrawingStrokes(0);
+    setMapGuess(null);
     setRemaining(nextChallenges[0].seconds);
     setTwistRule(generated.twistRule);
     setTwistRound(generated.twistRound);
@@ -496,6 +563,22 @@ export default function App() {
     const correct = difference <= 2;
     setResults((items) => [...items, { correct, points, choice: estimateValue, challenge: current, detail: `تقديرك: ${estimateValue} · الرقم الصحيح: ${target} · الفرق: ${difference}.` }]);
     setSelected(estimateValue);
+  }
+
+
+  function submitMapGuess() {
+    if (!isMap || answered || remaining === 0 || !mapGuess) return;
+    const distance = distanceInKm(mapGuess, { lat: current.targetLat ?? 0, lng: current.targetLng ?? 0 });
+    const basePoints = pointsForMapDistance(distance);
+    const points = applyTwistPoints(basePoints);
+    setResults((items) => [...items, {
+      correct: distance <= 100,
+      points,
+      choice: 0,
+      challenge: current,
+      detail: `بعدك عن ${current.targetName}: ${Math.round(distance)} كم · تقييم القرب: ${basePoints}/100 نقطة.`,
+    }]);
+    setSelected(0);
   }
 
   function tapCountButton() {
@@ -590,7 +673,8 @@ export default function App() {
         <div className="home-side-quests">
           <button className="home-campaign-button" onClick={() => setScreen("campaign")}><span>02</span><strong>المهمات</strong><small>افتح مراحل وواجهات أصعب</small><b>↗</b></button>
           <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}><span>03</span><strong>مع الشلّة</strong><small>غرف خاصة وفوضى جماعية</small><b>↗</b></button>
-          <button className="home-studio-button" onClick={() => setScreen("studio")}><span>04</span><strong>اخترع مصيبة</strong><small>اصنع تحديك بنفسك</small><b>↗</b></button></div>
+          <button className="home-studio-button" onClick={() => setScreen("studio")}><span>04</span><strong>اخترع مصيبة</strong><small>اصنع تحديك بنفسك</small><b>↗</b></button>
+          <button className="home-map-button" onClick={startMapGame}><span>05 / WORLD HUNT</span><strong>صيّاد المواقع</strong><small>خمس خرائط · كل كيلومتر بيفرق</small><b>◎</b></button></div>
         <div className="challenge-types"><span>🎨 ارسم</span><span>🧠 تذكّر</span><span>⚡ تفاعل</span><span>🫨 ارتجل</span><span>🔀 رتّب</span><span>🎯 خمّن</span><span>👆 اكبس</span><span>🧩 فكّر</span></div>
         <div className="how-to-play"><b>قانون TWIST الوحيد</b><p>إذا حسّيت إنك فهمت اللعبة… غالباً التحدي الجاي رح يثبت العكس.</p></div>
       </section>}
@@ -617,67 +701,90 @@ export default function App() {
 
       {screen === "studio" && <ChallengeStudio onClose={() => setScreen("home")} />}
 
-      {screen === "game" && <section className="game-wrap">
-        <div className="game-heading"><span>{campaignMode ? `🗺️ ${campaignChapters[campaignChapter]?.title} · ${nickname.trim() || "المغامر"}` : `أهلاً ${nickname.trim() || "يا بطل"} 👋`}</span><span>التحدي {round + 1} / {roundChallenges.length}</span></div>
-        <div className="progress-track"><div className="progress-fill" style={{ width: `${((round + 1) / roundChallenges.length) * 100}%` }} /></div>
-        <article className="challenge-card">
-          <div className="challenge-meta"><span className="category-pill">{current.category}</span><span className={isReaction ? "timer" : isUntimed ? "timer" : remaining <= 5 ? "timer danger" : "timer"}>{isReaction ? "⚡ انتبه للإشارة" : isUntimed ? "∞ بدون مؤقّت" : `⏱ ${remaining} ثانية`}</span></div>
-          {isTwistChallenge && twistRule && <div className="twist-announcement"><span>⚡ قرار TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
-          <div className="round-kicker">{campaignMode ? `مهمة ${round + 1} · ${current.category}` : current.title}</div>
-          <h2>{current.prompt}</h2>
-          {isTapCount ? <div className="tap-count-area">
-            <p>اضغط أكبر عدد ممكن خلال 10 ثواني!</p>
+      {screen === "game" && <section className="game-wrap arena-screen">
+        <div className="arena-topbar">
+          <div className="arena-player"><span className="arena-avatar">{(nickname.trim() || "T").slice(0,1).toUpperCase()}</span><div><small>ساحة TWIST</small><strong>{nickname.trim() || "اللاعب الغامض"}</strong></div></div>
+          <div className="arena-round"><small>الجولة</small><strong>{String(round + 1).padStart(2, "0")} <i>/ {String(roundChallenges.length).padStart(2, "0")}</i></strong></div>
+        </div>
+        <div className="arena-progress"><i style={{ width: `${((round + 1) / roundChallenges.length) * 100}%` }} /></div>
+        <div className="arena-status-row">
+          <span className="arena-status-chip"><i /> {campaignMode ? campaignChapters[campaignChapter]?.title : "تحدي مباشر"}</span>
+          <span className={`arena-timer ${remaining <= 5 && !isUntimed ? "timer-warning" : ""}`}>{isUntimed ? "∞" : `00:${String(remaining).padStart(2, "0")}`}</span>
+          <span className="arena-score-chip">⭐ <b>{total}</b> نقطة</span>
+        </div>
+        <article className={`challenge-card arena-card ${isMap ? "arena-map-card" : ""} ${answered ? "arena-answered" : ""}`}>
+          <div className="arena-card-heading">
+            <div className="arena-category-mark"><span>{isMap ? "🌍" : isDrawing ? "🎨" : isMemory ? "🧠" : isReaction ? "⚡" : isSorting ? "🔀" : isEstimation ? "🎯" : isTapCount ? "👆" : isTyping ? "⌨️" : "✦"}</span><div><small>التحدي الحالي</small><strong>{current.title}</strong></div></div>
+            <span className="arena-category">{current.category}</span>
+          </div>
+          {isTwistChallenge && twistRule && <div className="twist-announcement arena-twist"><span>⚡ قلبة TWIST</span><strong>{twistRule.title}</strong><small>{twistRule.description}</small></div>}
+          <div className="arena-prompt"><span>مهمتك</span><h2>{current.prompt}</h2><small>{isMap ? "المس الخريطة لتضع الدبوس. المسافة الحقيقية هي التي تحدد نقاطك." : "لا تفكر كثير… العبها بطريقتك."}</small></div>
+          <div className="arena-interaction">
+          {isMap ? <div className="map-challenge-area">
+            <WorldMapChallenge
+              guess={mapGuess}
+              onGuess={setMapGuess}
+              target={{ lat: current.targetLat ?? 0, lng: current.targetLng ?? 0 }}
+              targetName={current.targetName ?? "الموقع الصحيح"}
+              reveal={answered}
+              disabled={answered || remaining === 0}
+            />
+            <div className="map-action-row"><span>{mapGuess ? `اختيارك: ${mapGuess.lat.toFixed(1)}° ، ${mapGuess.lng.toFixed(1)}°` : "ما حددت موقعك لسه"}</span><button onClick={submitMapGuess} disabled={answered || remaining === 0 || !mapGuess}>ثبّت الدبوس ←</button></div>
+          </div> : isTapCount ? <div className="tap-count-area">
+            <p>عندك عشر ثواني. خلّي إصبعك أسرع من مخك!</p>
             <button className="tap-count-button" onClick={tapCountButton} disabled={answered || remaining <= 0}>اضغطني! 👆</button>
             <strong>{tapCount} ضغطة</strong>
           </div> : isTyping ? <div className="typing-area">
             <input value={typedAnswer} onChange={(event) => setTypedAnswer(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submitTypedAnswer(); }} placeholder="اكتب إجابتك هون" disabled={answered} />
-            <button onClick={submitTypedAnswer} disabled={answered || !typedAnswer.trim()}>تأكيد الإجابة</button>
+            <button onClick={submitTypedAnswer} disabled={answered || !typedAnswer.trim()}>اعتمد الإجابة ↗</button>
           </div> : isSorting ? <div className="sorting-area">
-            <p>اختَر العناصر بالترتيب الصحيح:</p>
-            <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((item, index) => <span className="sort-chip" key={`${item}-${index}`}>{index + 1}. {item}</span>) : <small>ترتيبك رح يظهر هون</small>}</div>
+            <p>ابنِ الترتيب الصح بالضغط على العناصر:</p>
+            <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((item, index) => <span className="sort-chip" key={`${item}-${index}`}>{index + 1}. {item}</span>) : <small>اختياراتك رح تظهر هون</small>}</div>
             <div className="sorting-options">{current.options.map((item) => <button key={item} onClick={() => chooseSortItem(item)} disabled={answered || memoryOrder.includes(item)}>{item}</button>)}</div>
-            <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة الترتيب</button><button onClick={submitSorting} disabled={answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)}>تأكيد الترتيب</button></div>
+            <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة</button><button onClick={submitSorting} disabled={answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)}>اعتماد الترتيب</button></div>
           </div> : isEstimation ? <div className="estimation-area">
             <strong>{estimateValue}</strong>
             <input type="range" min={current.minValue ?? 0} max={current.maxValue ?? 100} value={estimateValue} onChange={(event) => setEstimateValue(Number(event.target.value))} disabled={answered} />
             <div><span>{current.minValue ?? 0}</span><span>{current.maxValue ?? 100}</span></div>
-            <button onClick={submitEstimation} disabled={answered}>اعتماد تقديري</button>
+            <button onClick={submitEstimation} disabled={answered}>اعتمد تقديرك ↗</button>
           </div> : isDrawing ? <div className="drawing-area">
             <p className="drawing-word">🎨 ارسم: <strong>{current.drawPrompt ?? "شيء من خيالك"}</strong></p>
             <p className="drawing-hint">ارسم بإصبعك داخل المساحة. ممنوع كتابة الكلمة!</p>
             <canvas ref={drawingCanvasRef} className="drawing-canvas" width={720} height={320} onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={stopDrawing} onPointerCancel={stopDrawing} />
-            <div className="drawing-actions"><button onClick={clearDrawing} disabled={answered || drawingStrokes === 0}>مسح وإعادة</button><button onClick={submitDrawing} disabled={answered || drawingStrokes === 0}>خلصت الرسم ✓</button></div>
-            <small className="drawing-count">{drawingStrokes === 0 ? "ابدأ الرسم حتى تقدر تسلّم التحدي" : `${drawingStrokes} حركة رسم`}</small>
+            <div className="drawing-actions"><button onClick={clearDrawing} disabled={answered || drawingStrokes === 0}>مسح وإعادة</button><button onClick={submitDrawing} disabled={answered || drawingStrokes === 0}>أنهي الرسم ✓</button></div>
+            <small className="drawing-count">{drawingStrokes === 0 ? "ارسم أي شيء حتى تقدر تسلّم" : `${drawingStrokes} حركة رسم`}</small>
           </div> : isMemory ? <div className="memory-area">
             {memoryVisible ? <>
-              <p className="memory-instruction">احفظ الترتيب قبل ما يختفي!</p>
+              <p className="memory-instruction">احفظ التسلسل قبل ما يختفي!</p>
               <div className="memory-sequence">{(current.memorySequence ?? []).map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>)}</div>
-              <p className="reaction-hint">الرموز رح تختفي بعد لحظات… ركّز!</p>
+              <p className="reaction-hint">جاهز؟ الرموز رح تختفي بعد لحظات.</p>
             </> : <>
-              <p className="memory-instruction">هسا دورك! اختَر الرموز بنفس الترتيب ({(current.memorySequence ?? []).length} رموز)</p>
-              <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>) : <small>اختياراتك رح تظهر هون</small>}</div>
+              <p className="memory-instruction">هسا دورك! أعد الرموز بنفس الترتيب.</p>
+              <div className="memory-picked">{memoryOrder.length ? memoryOrder.map((symbol, index) => <span key={`${symbol}-${index}`}>{symbol}</span>) : <small>ابدأ اختيارك</small>}</div>
               <div className="memory-options">{current.options.map((symbol) => <button key={symbol} onClick={() => chooseMemorySymbol(symbol)} disabled={answered || memoryOrder.includes(symbol)}>{symbol}</button>)}</div>
-              <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة الترتيب</button><button onClick={submitMemory} disabled={answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)}>تأكيد الترتيب</button></div>
+              <div className="memory-actions"><button onClick={() => setMemoryOrder([])} disabled={answered || memoryOrder.length === 0}>إعادة</button><button onClick={submitMemory} disabled={answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)}>اختبر ذاكرتك</button></div>
             </>}
           </div> : isReaction ? <div className="reaction-area">
             <button className={`reaction-target ${reactionPhase === "ready" ? "reaction-ready" : ""}`} onClick={tapReaction} disabled={answered}>
-              {answered ? (selected === -1 ? "فاتتك الإشارة!" : "تم الضغط!") : reactionPhase === "ready" ? "اضغط الآن!" : "لا تضغط… استنى الأخضر"}
+              {answered ? (selected === -1 ? "فاتتك الإشارة!" : "ضربة موفقة!") : reactionPhase === "ready" ? "اضغط الآن!" : "استنى… لا تتحرك"}
             </button>
-            <p className="reaction-hint">{answered ? (results[results.length - 1]?.detail ?? "") : reactionPhase === "ready" ? "يلاااا!" : "رح تظهر الإشارة بشكل مفاجئ…"}</p>
-          </div> : <div className="options-grid">
+            <p className="reaction-hint">{answered ? (results[results.length - 1]?.detail ?? "") : reactionPhase === "ready" ? "هساااا!" : "الإشارة رح تظهر فجأة. لا تنغش."}</p>
+          </div> : <div className="options-grid arena-options">
             {current.options.map((option, index) => {
               let state = "";
               if (answered && index === current.answer) state = " correct";
               else if (answered && index === selected) state = " wrong";
-              return <button key={`${index}-${option}`} className={`option-button${state}${firstOptionLocked && index === 0 ? " option-locked" : ""}`} onClick={() => chooseOption(index)} disabled={answered || (firstOptionLocked && index === 0)}>{option}{firstOptionLocked && index === 0 ? " · ممنوع" : ""}</button>;
+              return <button key={`${index}-${option}`} className={`option-button arena-option${state}${firstOptionLocked && index === 0 ? " option-locked" : ""}`} onClick={() => chooseOption(index)} disabled={answered || (firstOptionLocked && index === 0)}><span className="option-index">{String.fromCharCode(65 + index)}</span><b>{option}</b><i>{firstOptionLocked && index === 0 ? "ممنوع" : "↗"}</i></button>;
             })}
           </div>}
-          {answered && <div className={results[results.length - 1]?.correct || results[results.length - 1]?.points > 0 ? "feedback good" : "feedback"}>
-            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : isTyping ? (results[results.length - 1]?.correct ? `إجابة صحيحة! +${results[results.length - 1]?.points ?? 0} نقطة` : "الإجابة مش صحيحة") : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
-            <span>{isMemory || isReaction || isDrawing || isSorting || isEstimation || isTapCount || isTyping ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
+          </div>
+          {answered && <div className={`feedback arena-feedback ${results[results.length - 1]?.correct || results[results.length - 1]?.points > 0 ? "good" : ""}`}>
+            <strong>{isMap ? `حصلت على ${results[results.length - 1]?.points ?? 0} نقطة` : isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `زمنك ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : isTyping ? (results[results.length - 1]?.correct ? `إجابة صحيحة! +${results[results.length - 1]?.points ?? 0} نقطة` : "الإجابة مش صحيحة") : isDrawing ? `أكملت المهمة! +${results[results.length - 1]?.points ?? 0} نقطة` : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
+            <span>{results[results.length - 1]?.detail ?? current.note}</span>
           </div>}
+          <div className="arena-card-footer"><span>{answered ? "النتيجة تسجلت — التحدي التالي قريب" : "العب بذكاء، العب بسرعة، ولا تخاف تخبّص"}</span><b>{answered ? "✓" : "● LIVE"}</b></div>
         </article>
-        <div className="game-foot"><span>النقاط الحالية</span><strong>{total}</strong></div>
+        <div className="arena-bottom-score"><div><small>رصيدك في الجولة</small><strong>{total}</strong></div><span>كل نقطة بتقرّبك من الصدارة</span></div>
       </section>}
 
       {screen === "results" && <section className="results-wrap">
