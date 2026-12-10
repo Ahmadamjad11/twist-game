@@ -199,7 +199,7 @@ function createRound(count = 10): Challenge[] {
       picked.push({ ...chosen, memorySequence: sequence, options: shuffle(sequence), answer: 0 });
     } else if (chosen.kind === "sorting") {
       picked.push({ ...chosen, options: shuffle(chosen.options), answer: 0 });
-    } else if (chosen.kind === "drawing" || chosen.kind === "tap-count" || chosen.kind === "estimation") {
+    } else if (chosen.kind === "tap-count" || chosen.kind === "estimation") {
       picked.push({ ...chosen, options: [], answer: 0 });
     } else {
       const options = shuffle(chosen.options);
@@ -223,7 +223,8 @@ function createCampaignRound(count = 10, chapter = 0): Challenge[] {
   if (!pool.length) return createRound(count);
   return Array.from({ length: count }, (_, index) => {
     const source = pool[index % pool.length];
-    if (source.kind === "drawing") return { ...source, drawPrompt: shuffle(drawingPrompts)[0], seconds: Math.max(12, source.seconds - chapter) };\n    if (source.kind === "memory") {
+    if (source.kind === "drawing") return { ...source, drawPrompt: shuffle(drawingPrompts)[0], seconds: Math.max(12, source.seconds - chapter) };
+    if (source.kind === "memory") {
       const sequence = shuffle(source.memorySequence ?? source.options);
       return { ...source, seconds: Math.max(9, source.seconds - chapter), memorySequence: sequence, options: shuffle(sequence), answer: 0 };
     }
