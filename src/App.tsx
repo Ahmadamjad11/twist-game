@@ -21,7 +21,7 @@ const challengeBank: Challenge[] = [
   { category: "إبداع", title: "ارسمها بسرعة!", prompt: "ارسم الشيء المطلوب بدون ما تكتب اسمه أو حروف تدل عليه.", options: [], answer: 0, seconds: 30, note: "النقاط على إكمال الرسم؛ التقييم الفني الحقيقي رح يكون في اللعب الجماعي.", kind: "drawing" },
   { category: "رد فعل", title: "لا ترمش!", prompt: "استنى الإشارة واضغط بأسرع ما يمكن.", options: [], answer: 0, seconds: 15, note: "كل ما كانت استجابتك أسرع، نقاطك أعلى.", kind: "reaction" },
   { category: "ذاكرة", title: "رتّبها من ذاكرتك", prompt: "احفظ الرموز بالترتيب، وبعدها أعد ترتيبها كما ظهرت.", options: ["🍋", "🚀", "🐼", "🎈"], answer: 0, seconds: 20, note: "الذاكرة القوية تلتقط الترتيب، مش الرموز بس.", kind: "memory", memorySequence: ["🍋", "🚀", "🐼", "🎈"] },
-  { category: "سرعة", title: "اضغط بلا توقف!", prompt: "اضغط الزر بأسرع ما تقدر قبل انتهاء الوقت. كل ضغطة بتزيد نقاطك!", options: [], answer: 0, seconds: 10, note: "كل ضغطة صحيحة تحتسب 10 نقاط، بحد أقصى 140.", kind: "tap-count" },
+  { category: "سرعة", title: "اضغط بلا توقف!", prompt: "اضغط الزر بأسرع ما تقدر قبل انتهاء الوقت. كل ضغطة بتزيد نقاطك!", options: [], answer: 0, seconds: 10, note: "كل ضغطة تمنحك 5 نقاط، حتى سقف 100.", kind: "tap-count" },
   { category: "ترتيب", title: "رتّب من الأصغر للأكبر", prompt: "رتّب الكواكب حسب بعدها عن الشمس، من الأقرب إلى الأبعد.", options: ["الأرض", "عطارد", "المريخ", "الزهرة"], answer: 0, seconds: 20, note: "الترتيب: عطارد، الزهرة، الأرض، المريخ.", kind: "sorting", memorySequence: ["عطارد", "الزهرة", "الأرض", "المريخ"] },
   { category: "تقدير", title: "قريب ولا بعيد؟", prompt: "قدّر عدد أيام السنة الكبيسة باستخدام شريط الأرقام.", options: [], answer: 0, seconds: 15, note: "السنة الكبيسة فيها 366 يوماً.", kind: "estimation", targetNumber: 366, minValue: 300, maxValue: 400 },
   { category: "كتابة", title: "جاوب من راسك", prompt: "اكتب ناتج 17 × 6 بدون خيارات وبدون آلة حاسبة.", options: ["102"], answer: 0, seconds: 15, note: "17 × 6 = 102.", kind: "typing" },
@@ -89,8 +89,8 @@ const challengeBank: Challenge[] = [
   { category: "تقدير", title: "كم ثانية؟", prompt: "قدّر عدد الثواني في 3 دقائق ونصف.", options: [], answer: 0, seconds: 14, note: "210 ثوانٍ. كلما اقتربت زادت نقاطك.", kind: "estimation", targetNumber: 210, minValue: 120, maxValue: 300 },
   { category: "تقدير", title: "كم خطوة؟", prompt: "قدّر عدد الأيام في 18 أسبوعاً.", options: [], answer: 0, seconds: 14, note: "18 × 7 = 126 يوماً.", kind: "estimation", targetNumber: 126, minValue: 70, maxValue: 190 },
   { category: "تقدير", title: "وزن خيالي", prompt: "قدّر وزن لتر ماء واحد بالغرام.", options: [], answer: 0, seconds: 14, note: "لتر الماء يزن تقريباً 1000 غرام.", kind: "estimation", targetNumber: 1000, minValue: 500, maxValue: 1500 },
-  { category: "سرعة", title: "إبهام خارق", prompt: "عندك 8 ثوانٍ. اجمع أكبر عدد من الضغطات المتتالية!", options: [], answer: 0, seconds: 8, note: "كل ضغطة تمنحك 10 نقاط حتى سقف 140.", kind: "tap-count" },
-  { category: "سرعة", title: "لا توقف!", prompt: "اضغط بأقصى سرعة لمدة 12 ثانية. لا تضيّع ولا لحظة.", options: [], answer: 0, seconds: 12, note: "كل ضغطة صحيحة تزيد نقاطك، بحد أقصى 140.", kind: "tap-count" },
+  { category: "سرعة", title: "إبهام خارق", prompt: "عندك 8 ثوانٍ. اجمع أكبر عدد من الضغطات المتتالية!", options: [], answer: 0, seconds: 8, note: "كل ضغطة تمنحك 5 نقاط، حتى سقف 100.", kind: "tap-count" },
+  { category: "سرعة", title: "لا توقف!", prompt: "اضغط بأقصى سرعة لمدة 12 ثانية. لا تضيّع ولا لحظة.", options: [], answer: 0, seconds: 12, note: "كل ضغطة تمنحك 5 نقاط، حتى سقف 100.", kind: "tap-count" },
   { category: "رد فعل", title: "فخ الاستعجال", prompt: "لا تضغط إلا عندما تظهر الإشارة الخضراء. ضغطة مبكرة تعني صفراً!", options: [], answer: 0, seconds: 15, note: "الهدوء أولاً، ثم السرعة. أفضل زمن استجابة يكسب أعلى نقاط.", kind: "reaction" },
   { category: "رد فعل", title: "تحدي الأعصاب", prompt: "انتظر الإشارة المفاجئة. لا تخلي الحماس يوقعك بالفخ!", options: [], answer: 0, seconds: 15, note: "لا تضغط قبل ظهور الأخضر.", kind: "reaction" },
   { category: "ألغاز", title: "لغز المصعد", prompt: "رجل قصير يسكن بالطابق العاشر، ينزل بالمصعد للأرضي، لكنه عند العودة يصعد للسابع ويكمل درجاً إلا إذا كان معه مظلة. لماذا؟", options: ["المصعد يتعطل", "لا يصل لزر العاشر ويستخدم المظلة للضغط", "يحب الرياضة", "الدرج أسرع"], answer: 1, seconds: 25, note: "المظلة تساعده على الوصول إلى زر الطابق العاشر." },
@@ -162,9 +162,16 @@ function loadApprovedChallenges(): Challenge[] {
 function createRound(count = 10): Challenge[] {
   const custom = loadApprovedChallenges();
   const unique = [...challengeBank, ...custom].filter((item, index, items) => item.kind !== "drawing" && items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
+  let recentTitles: string[] = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("twist-recent-challenges") || "[]");
+    if (Array.isArray(saved)) recentTitles = saved.filter((value): value is string => typeof value === "string");
+  } catch { /* storage may be unavailable */ }
+  const unseen = unique.filter((item) => !recentTitles.includes(item.title));
+  const available = unseen.length >= count ? unseen : unique;
   // The match should feel like a party-game sampler, not a quiz with occasional gimmicks.
-  const mechanics = shuffle(unique.filter((item) => Boolean(item.kind)));
-  const brainBreaks = shuffle(unique.filter((item) => !item.kind)).slice(0, Math.max(1, Math.floor(count * 0.2)));
+  const mechanics = shuffle(available.filter((item) => Boolean(item.kind)));
+  const brainBreaks = shuffle(available.filter((item) => !item.kind)).slice(0, Math.max(2, Math.floor(count * 0.3)));
   const pool = shuffle([...mechanics, ...brainBreaks]);
   const picked: Challenge[] = [];
   // Guarantee several non-quiz mechanics in every round instead of relying on pure luck.
@@ -368,7 +375,7 @@ export default function App() {
   function makeRoomRound(count = 10): RoomStartPayload {
     const nextChallenges = createRound(count);
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && (nextRule.type !== "ban-first" || (challenge.options.length >= 2 && challenge.answer !== 0)));
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && (nextRule.type !== "ban-first" || (!challenge.kind && challenge.answer !== 0)));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
     return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
   }
@@ -382,6 +389,11 @@ export default function App() {
     setRoomMode(mode === "room");
     setCampaignMode(mode === "campaign");
     const nextChallenges = generated.challenges;
+    try {
+      const previous = JSON.parse(localStorage.getItem("twist-recent-challenges") || "[]");
+      const history = Array.isArray(previous) ? previous.filter((value): value is string => typeof value === "string") : [];
+      localStorage.setItem("twist-recent-challenges", JSON.stringify([...history, ...nextChallenges.map((item) => item.title)].slice(-35)));
+    } catch { /* storage may be unavailable */ }
     setRoundChallenges(nextChallenges);
     setRound(0);
     setResults([]);
@@ -410,7 +422,7 @@ export default function App() {
     const correct = index === current.answer;
     const timeBonus = correct && !isUntimed ? Math.round((remaining / current.seconds) * 40) : 0;
     const basePoints = correct ? 100 + timeBonus : 0;
-    const points = correct && isTwistChallenge && twistRule?.type === "double" ? basePoints * 2 : basePoints;
+    const points = applyTwistPoints(basePoints);
     setResults((items) => [...items, { correct, points, choice: index, challenge: current }]);
     setSelected(index);
   }
@@ -463,7 +475,7 @@ export default function App() {
     if (!isSorting || answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)) return;
     const sequence = current.memorySequence ?? [];
     const correctPositions = memoryOrder.reduce((count, item, index) => count + (item === sequence[index] ? 1 : 0), 0);
-    const points = Math.round((correctPositions / sequence.length) * 140);
+    const points = applyTwistPoints(Math.round((correctPositions / sequence.length) * 100));
     const correct = correctPositions === sequence.length;
     setResults((items) => [...items, { correct, points, choice: 0, challenge: current, detail: `ترتيبك: ${memoryOrder.join(" ← ")} · الترتيب الصحيح: ${sequence.join(" ← ")} · ${correctPositions} من ${sequence.length} بمكانها.` }]);
     setSelected(0);
@@ -665,7 +677,7 @@ export default function App() {
       {screen === "results" && <section className="results-wrap">
         <div className="eyebrow"><span className="pulse" /> خلصت الجولة!</div>
         <h1 className="result-title">{campaignMode ? <>اجتزت<br /><span>المرحلة!</span></> : <>أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></>}</h1>
-        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
+        <div className="score-card"><span>رصيدك من المهارة</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
         {campaignMode && <div className={`campaign-win-note ${total >= 500 ? "passed" : "retry"}`}><strong>{total >= 500 ? `🏅 ${campaignChapters[campaignChapter]?.title} اكتملت!` : "لسه ما اجتزت المرحلة"}</strong><span>{total >= 500 ? (campaignChapter < 4 ? `فتحت المرحلة التالية: ${campaignChapters[campaignChapter + 1].title}` : "أنهيت الرحلة كاملة. صرت من أساطير TWIST!") : "اجمع 500 نقطة على الأقل حتى تفتح المنطقة التالية. جرّب مرة ثانية!"}</span><small>{total >= 1200 ? "⭐⭐⭐ أداء أسطوري" : total >= 900 ? "⭐⭐ أداء ممتاز" : total >= 500 ? "⭐ اجتزت المرحلة" : "الهدف: 500 نقطة"}</small></div>}
         {roomPlayers.length > 1 && <div className="room-results"><h3>🏆 ترتيب الغرفة</h3>{[...roomPlayers].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((player, index) => <div className="room-result-row" key={player.id}><strong>{index + 1}. {player.name}</strong><span>{player.finished ? `${player.score ?? 0} نقطة` : "لم ينهِ الجولة بعد"}</span></div>)}</div>}
