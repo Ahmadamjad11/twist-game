@@ -93,6 +93,36 @@ const challengeBank: Challenge[] = [
   { category: "سرعة", title: "لا توقف!", prompt: "اضغط بأقصى سرعة لمدة 12 ثانية. لا تضيّع ولا لحظة.", options: [], answer: 0, seconds: 12, note: "كل ضغطة صحيحة تزيد نقاطك، بحد أقصى 140.", kind: "tap-count" },
   { category: "رد فعل", title: "فخ الاستعجال", prompt: "لا تضغط إلا عندما تظهر الإشارة الخضراء. ضغطة مبكرة تعني صفراً!", options: [], answer: 0, seconds: 15, note: "الهدوء أولاً، ثم السرعة. أفضل زمن استجابة يكسب أعلى نقاط.", kind: "reaction" },
   { category: "رد فعل", title: "تحدي الأعصاب", prompt: "انتظر الإشارة المفاجئة. لا تخلي الحماس يوقعك بالفخ!", options: [], answer: 0, seconds: 15, note: "لا تضغط قبل ظهور الأخضر.", kind: "reaction" },
+  { category: "ألغاز", title: "لغز المصعد", prompt: "رجل قصير يسكن بالطابق العاشر، ينزل بالمصعد للأرضي، لكنه عند العودة يصعد للسابع ويكمل درجاً إلا إذا كان معه مظلة. لماذا؟", options: ["المصعد يتعطل", "لا يصل لزر العاشر ويستخدم المظلة للضغط", "يحب الرياضة", "الدرج أسرع"], answer: 1, seconds: 25, note: "المظلة تساعده على الوصول إلى زر الطابق العاشر." },
+  { category: "منطق", title: "ثلاث مفاتيح", prompt: "خارج غرفة مغلقة 3 مفاتيح، وداخلها مصباح واحد. تستطيع دخول الغرفة مرة واحدة. كيف تعرف مفتاح المصباح؟", options: ["أشغّل الأول وأدخل", "أشغّل الأول قليلاً ثم أطفئه وأشغّل الثاني", "أشغّل الثلاثة", "مستحيل"], answer: 1, seconds: 22, note: "حرارة المصباح تميز المفتاح الأول، والضوء يميز الثاني." },
+  { category: "ملاحظة", title: "كم حرف؟", prompt: "كم مرة يظهر حرف الميم في الجملة: ماما معها موز ومشمش؟", options: ["4", "5", "6", "7"], answer: 2, seconds: 18, note: "عدد مرات ظهور حرف الميم هو 6." },
+  { category: "رياضيات", title: "نصف ونصف", prompt: "نصف النصف من العدد 200 يساوي؟", options: ["25", "50", "75", "100"], answer: 1, seconds: 12, note: "نصف 200 هو 100 ونصفه 50." },
+  { category: "جغرافيا", title: "دولة بلا بحر", prompt: "أي دولة من هذه الدول لا تملك منفذاً بحرياً؟", options: ["لبنان", "الأردن", "سويسرا", "المغرب"], answer: 2, seconds: 15, note: "سويسرا دولة حبيسة لا تطل على البحر." },
+  { category: "علوم", title: "الصوت والفضاء", prompt: "لماذا لا نسمع الانفجارات في الفضاء مباشرة؟", options: ["لأن الفضاء مظلم", "لعدم وجود وسط ينقل الصوت", "لأن الصوت بطيء", "لأن النجوم بعيدة فقط"], answer: 1, seconds: 16, note: "الصوت يحتاج وسطاً مادياً لينتقل." },
+  { category: "لغة", title: "كلمة معكوسة", prompt: "أي كلمة تبقى كما هي عند قراءتها من اليمين واليسار؟", options: ["باب", "قلم", "كتاب", "شمس"], answer: 0, seconds: 13, note: "باب تُقرأ بالطريقة نفسها من الاتجاهين." },
+  { category: "حيوانات", title: "بصمة غريبة", prompt: "أي حيوان يمتلك بصمات أصابع تشبه بصمات الإنسان؟", options: ["الكوالا", "الأسد", "السلحفاة", "الدلفين"], answer: 0, seconds: 16, note: "بصمات الكوالا متشابهة بشكل لافت مع بصمات البشر." },
+  { category: "تقنية", title: "وضع الطيران", prompt: "ما الهدف الأساسي من وضع الطيران في الهاتف؟", options: ["تسريع الشحن", "إيقاف الاتصالات اللاسلكية الخلوية", "تنظيف الذاكرة", "زيادة سطوع الشاشة"], answer: 1, seconds: 13, note: "وضع الطيران يعطل الاتصالات اللاسلكية التي قد تتداخل مع أنظمة الطائرة." },
+  { category: "ألغاز", title: "شيء يخصك", prompt: "ما الشيء الذي يخصك لكن الناس يستخدمونه أكثر منك؟", options: ["حذاؤك", "اسمك", "هاتفك", "بيتك"], answer: 1, seconds: 14, note: "اسمك يستخدمه الآخرون عند مناداتك." },
+  { category: "رياضة", title: "كرة مستديرة", prompt: "كم لاعباً يبدأ المباراة داخل الملعب من فريق واحد في كرة القدم؟", options: ["9", "10", "11", "12"], answer: 2, seconds: 12, note: "يبدأ كل فريق بـ11 لاعباً." },
+  { category: "علوم", title: "معدن سائل", prompt: "أي معدن يكون سائلاً في درجة حرارة الغرفة العادية؟", options: ["الحديد", "الزئبق", "النحاس", "الألمنيوم"], answer: 1, seconds: 15, note: "الزئبق معدن سائل في الظروف العادية." },
+  { category: "معلومات عامة", title: "لغة الأرقام", prompt: "ما الرقم الذي لا يظهر في الأرقام الرومانية الأساسية؟", options: ["0", "1", "5", "10"], answer: 0, seconds: 14, note: "النظام الروماني التقليدي لا يحتوي على رمز للصفر." },
+  { category: "منطق", title: "سباق السلحفاة", prompt: "حلزون في بئر عمقه 10 أمتار، يصعد 3 أمتار نهاراً وينزلق مترين ليلاً. متى يخرج؟", options: ["5 أيام", "8 أيام", "9 أيام", "10 أيام"], answer: 2, seconds: 20, note: "بعد 8 ليالٍ يكون عند 8 أمتار، ويخرج في اليوم التاسع قبل الانزلاق." },
+  { category: "جغرافيا", title: "أعلى قمة", prompt: "ما أعلى جبل فوق مستوى سطح البحر؟", options: ["K2", "إيفرست", "كليمنجارو", "مون بلان"], answer: 1, seconds: 13, note: "قمة إيفرست هي الأعلى فوق مستوى سطح البحر." },
+  { category: "لغة عربية", title: "مثنى سريع", prompt: "ما مثنى كلمة (قلم)؟", options: ["قلمين", "قلام", "أقلام", "قلمات"], answer: 0, seconds: 12, note: "مثنى قلم: قلمان في الرفع وقلمين في النصب والجر." },
+  { category: "حساب", title: "خصم ذكي", prompt: "سعر غرض 80 ديناراً وعليه خصم 25%. كم يصبح سعره؟", options: ["55", "60", "65", "70"], answer: 1, seconds: 15, note: "ربع 80 يساوي 20، والسعر بعد الخصم 60." },
+  { category: "علوم", title: "كوكب اليوم الطويل", prompt: "أي كوكب يومه أطول من سنته؟", options: ["المريخ", "الزهرة", "المشتري", "نبتون"], answer: 1, seconds: 18, note: "دوران الزهرة حول محوره أبطأ من دورانه حول الشمس." },
+  { category: "ملاحظة", title: "عدّ المربعات", prompt: "كم ضلعاً لمربعين منفصلين؟", options: ["4", "6", "8", "10"], answer: 2, seconds: 10, note: "لكل مربع أربعة أضلاع، والمجموع ثمانية." },
+  { category: "معلومات عامة", title: "أول حاسوب", prompt: "أي وحدة تُستخدم لقياس سعة تخزين البيانات؟", options: ["واط", "بايت", "فولت", "هرتز"], answer: 1, seconds: 12, note: "البايت ومضاعفاته وحدات قياس تخزين البيانات." },
+  { category: "ألغاز", title: "يمشي ويقف", prompt: "ما الشيء الذي له أسنان ولا يعض؟", options: ["المشط", "التمساح", "المنشار", "الذئب"], answer: 0, seconds: 12, note: "المشط له أسنان لكنه لا يعض." },
+  { category: "جغرافيا", title: "بلاد الشمس", prompt: "أي دولة تُعرف بلقب بلاد الشمس المشرقة؟", options: ["الصين", "اليابان", "كوريا", "تايلاند"], answer: 1, seconds: 13, note: "اليابان تُعرف ببلاد الشمس المشرقة." },
+  { category: "علوم", title: "قلب الأرض", prompt: "ما الطبقة الخارجية الصلبة التي نعيش عليها؟", options: ["اللب الداخلي", "اللب الخارجي", "القشرة", "الوشاح السفلي"], answer: 2, seconds: 15, note: "نعيش على القشرة الأرضية." },
+  { category: "حيوانات", title: "نوم غريب", prompt: "أي حيوان يستطيع النوم واقفاً؟", options: ["الحصان", "الأرنب", "البطريق فقط", "الأخطبوط"], answer: 0, seconds: 13, note: "الخيول تستطيع الراحة والنوم واقفة." },
+  { category: "تقنية", title: "امتداد الصور", prompt: "أي امتداد شائع لملفات الصور يدعم الشفافية؟", options: [".mp3", ".png", ".txt", ".zip"], answer: 1, seconds: 12, note: "PNG يدعم قناة ألفا للشفافية." },
+  { category: "منطق", title: "عمر الأب", prompt: "أب عمره 40 سنة وابنه 10 سنوات. بعد كم سنة يصبح عمر الأب ضعف عمر الابن؟", options: ["10", "15", "20", "25"], answer: 2, seconds: 18, note: "بعد 20 سنة: الأب 60 والابن 30." },
+  { category: "رياضيات", title: "ثلاثة أرقام", prompt: "ما العدد التالي في النمط: 2، 4، 8، 16، ؟", options: ["18", "24", "30", "32"], answer: 3, seconds: 12, note: "كل عدد يساوي ضعف السابق." },
+  { category: "معلومات عامة", title: "مادة شفافة", prompt: "أي مادة طبيعية تُستخدم في صناعة الزجاج؟", options: ["الرمل الغني بالسيليكا", "الملح", "الفحم", "القطن"], answer: 0, seconds: 14, note: "السيليكا الموجودة في الرمل هي المادة الأساسية في معظم أنواع الزجاج." },
+  { category: "لغة", title: "جمع غير متوقع", prompt: "ما جمع كلمة (امرأة)؟", options: ["امرأتان", "نساء", "أمورات", "امرؤون"], answer: 1, seconds: 12, note: "من جموع امرأة: نساء." },
+  { category: "علوم", title: "طاقة الشمس", prompt: "ما مصدر الطاقة الأساسي للشمس؟", options: ["احتراق الفحم", "الاندماج النووي", "البطاريات", "الاحتكاك"], answer: 1, seconds: 16, note: "تنتج الشمس الطاقة من اندماج نوى الهيدروجين." },
 ];
 
 export type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
@@ -232,7 +262,7 @@ export default function App() {
 
   const current = roundChallenges[round];
   const total = results.reduce((sum, item) => sum + item.points, 0);
-  const maxPossible = roundChallenges.reduce((sum, _challenge, index) => sum + (index === twistRound && twistRule?.type === "double" ? 280 : index === twistRound && twistRule?.type === "no-timer" ? 100 : 140), 0);
+  const maxPossible = roundChallenges.reduce((sum, _challenge, index) => sum + (index === twistRound && twistRule?.type === "double" ? 200 : 100), 0);
   const answered = selected !== null;
   const isReaction = current?.kind === "reaction";
   const isMemory = current?.kind === "memory";
@@ -264,7 +294,7 @@ export default function App() {
   useEffect(() => {
     if (screen !== "game" || remaining !== 0 || answered || isUntimed || isReaction) return;
     if (isTapCount) {
-      const points = Math.min(140, tapCount * 10);
+      const points = applyTwistPoints(Math.min(100, tapCount * 5));
       setResults((items) => [...items, { correct: tapCount > 0, points, choice: tapCount, challenge: current, detail: `عدد ضغطاتك: ${tapCount} · حصلت على ${points} نقطة.` }]);
       setSelected(tapCount > 0 ? tapCount : -1);
       return;
@@ -338,7 +368,7 @@ export default function App() {
   function makeRoomRound(count = 10): RoomStartPayload {
     const nextChallenges = createRound(count);
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && !challenge.kind && (nextRule.type !== "ban-first" || challenge.answer !== 0));
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && (nextRule.type !== "ban-first" || (challenge.options.length >= 2 && challenge.answer !== 0)));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
     return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
   }
@@ -371,6 +401,10 @@ export default function App() {
     setScreen("game");
   }
 
+  function applyTwistPoints(points: number) {
+    return isTwistChallenge && twistRule?.type === "double" ? points * 2 : points;
+  }
+
   function chooseOption(index: number) {
     if (isReaction || isTyping || isSorting || isEstimation || isTapCount || answered || remaining === 0 || (firstOptionLocked && index === 0)) return;
     const correct = index === current.answer;
@@ -389,7 +423,7 @@ export default function App() {
       return;
     }
     const elapsed = Math.max(0, Math.round(performance.now() - reactionStartedAt));
-    const points = elapsed <= 200 ? 140 : elapsed <= 300 ? 120 : elapsed <= 400 ? 100 : elapsed <= 550 ? 80 : elapsed <= 750 ? 60 : 40;
+    const points = applyTwistPoints(elapsed <= 200 ? 100 : elapsed <= 300 ? 90 : elapsed <= 400 ? 80 : elapsed <= 550 ? 70 : elapsed <= 750 ? 60 : 40);
     setResults((items) => [...items, { correct: true, points, choice: 0, challenge: current, detail: `زمن استجابتك: ${elapsed} ملّي ثانية.` }]);
     setSelected(0);
   }
@@ -403,7 +437,7 @@ export default function App() {
     const sequence = current.memorySequence ?? [];
     if (!isMemory || answered || memoryVisible || memoryOrder.length !== sequence.length) return;
     const correctPositions = memoryOrder.reduce((count, symbol, index) => count + (symbol === sequence[index] ? 1 : 0), 0);
-    const points = Math.round((correctPositions / sequence.length) * 140);
+    const points = applyTwistPoints(Math.round((correctPositions / sequence.length) * 100));
     const detail = `ترتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من ${sequence.length} بمكانها الصحيح.`;
     setResults((items) => [...items, { correct: correctPositions === sequence.length, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
@@ -415,7 +449,7 @@ export default function App() {
     const actual = typedAnswer.trim().toLocaleLowerCase();
     const correct = actual === expected;
     const timeBonus = correct && !isUntimed ? Math.round((remaining / current.seconds) * 40) : 0;
-    const points = correct ? 100 + timeBonus : 0;
+    const points = applyTwistPoints(correct ? 70 + timeBonus : 0);
     setResults((items) => [...items, { correct, points, choice: correct ? 0 : -1, challenge: current, detail: `إجابتك: ${typedAnswer.trim() || "بدون إجابة"} · الصحيح: ${current.options[0]}.` }]);
     setSelected(correct ? 0 : -1);
   }
@@ -439,7 +473,8 @@ export default function App() {
     if (!isEstimation || answered || remaining === 0) return;
     const target = current.targetNumber ?? 0;
     const difference = Math.abs(estimateValue - target);
-    const points = Math.max(0, 140 - difference * 4);
+    const range = Math.max(1, (current.maxValue ?? 100) - (current.minValue ?? 0));
+    const points = applyTwistPoints(Math.max(0, Math.round(100 * (1 - difference / range))));
     const correct = difference <= 2;
     setResults((items) => [...items, { correct, points, choice: estimateValue, challenge: current, detail: `تقديرك: ${estimateValue} · الرقم الصحيح: ${target} · الفرق: ${difference}.` }]);
     setSelected(estimateValue);
@@ -495,7 +530,7 @@ export default function App() {
   function submitDrawing() {
     if (!isDrawing || answered || drawingStrokes === 0) return;
     const timeBonus = Math.round((remaining / current.seconds) * 40);
-    const points = 100 + timeBonus;
+    const points = applyTwistPoints(70 + timeBonus);
     setResults((items) => [...items, { correct: true, points, choice: 0, challenge: current, detail: `أكملت الرسم خلال الجولة. ${drawingStrokes} حركة رسم · ${points} نقطة.` }]);
     setSelected(0);
   }
@@ -620,7 +655,7 @@ export default function App() {
             })}
           </div>}
           {answered && <div className={results[results.length - 1]?.correct || results[results.length - 1]?.points > 0 ? "feedback good" : "feedback"}>
-            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : isTyping ? (results[results.length - 1]?.correct ? `إجابة صحيحة! +${results[results.length - 1]?.points ?? 0} نقطة` : "الإجابة مش صحيحة") : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
+            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : isTyping ? (results[results.length - 1]?.correct ? `إجابة صحيحة! +${results[results.length - 1]?.points ?? 0} نقطة` : "الإجابة مش صحيحة") : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
             <span>{isMemory || isReaction || isDrawing || isSorting || isEstimation || isTapCount || isTyping ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
           </div>}
         </article>
