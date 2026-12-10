@@ -381,7 +381,7 @@ export default function App() {
   function makeRoomRound(count = 10): RoomStartPayload {
     const nextChallenges = createRound(count);
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && (nextRule.type !== "ban-first" || (!challenge.kind && challenge.answer !== 0)));
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && (nextRule.type !== "ban-first" || (!challenge.kind && challenge.answer !== 0)) && (nextRule.type !== "no-timer" || challenge.kind !== "reaction"));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
     return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
   }
