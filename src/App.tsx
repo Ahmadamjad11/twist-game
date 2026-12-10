@@ -15,7 +15,10 @@ export type Challenge = {
   targetNumber?: number;
   minValue?: number;
   maxValue?: number;
+  drawPrompt?: string;
 };
+
+const drawingPrompts = ["ديناصور يشتغل سائق تكسي", "قطة متورطة بسرقة بيتزا", "روبوت واقع بالحب", "ملك نسي تاجه", "سمكة تحلم تطير", "فضائي يطلب شاورما", "دجاجة تهرب من امتحان", "زرافة تلعب كرة سلة", "وحش لطيف يخاف من فأر", "سيارة عندها اكتئاب", "بطريق على شاطئ العقبة", "قرصان يبحث عن ريموت", "تنين يطفئ شمعة", "نملة تحمل ثلاجة", "كلب صار مدير شركة", "قمر يلبس نظارات", "موزة تعمل مقابلة عمل", "أخطبوط يعزف درامز", "صاروخ ضايع بالطريق", "كنبة تطير فوق عمّان"];
 
 const challengeBank: Challenge[] = [
   { category: "إبداع", title: "ارسمها بسرعة!", prompt: "ارسم الشيء المطلوب بدون ما تكتب اسمه أو حروف تدل عليه.", options: [], answer: 0, seconds: 30, note: "النقاط على إكمال الرسم؛ التقييم الفني الحقيقي رح يكون في اللعب الجماعي.", kind: "drawing" },
@@ -161,7 +164,7 @@ function loadApprovedChallenges(): Challenge[] {
 
 function createRound(count = 10): Challenge[] {
   const custom = loadApprovedChallenges();
-  const unique = [...challengeBank, ...custom].filter((item, index, items) => item.kind !== "drawing" && items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
+  const unique = [...challengeBank, ...custom].filter((item, index, items) => items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
   let recentTitles: string[] = [];
   try {
     const saved = JSON.parse(localStorage.getItem("twist-recent-challenges") || "[]");
@@ -189,7 +192,9 @@ function createRound(count = 10): Challenge[] {
     if (index === -1) index = pool.findIndex((item) => item.category !== previousCategory);
     if (index === -1) index = 0;
     const chosen = pool.splice(index, 1)[0];
-    if (chosen.kind === "memory") {
+    if (chosen.kind === "drawing") {
+      picked.push({ ...chosen, drawPrompt: shuffle(drawingPrompts)[0] });
+    } else if (chosen.kind === "memory") {
       const sequence = shuffle(chosen.memorySequence ?? chosen.options);
       picked.push({ ...chosen, memorySequence: sequence, options: shuffle(sequence), answer: 0 });
     } else if (chosen.kind === "sorting") {
@@ -214,11 +219,11 @@ const campaignChapters = [
 ];
 
 function createCampaignRound(count = 10, chapter = 0): Challenge[] {
-  const pool = shuffle(challengeBank.filter((item) => Boolean(item.kind) && item.kind !== "drawing"));
+  const pool = shuffle(challengeBank.filter((item) => Boolean(item.kind)));
   if (!pool.length) return createRound(count);
   return Array.from({ length: count }, (_, index) => {
     const source = pool[index % pool.length];
-    if (source.kind === "memory") {
+    if (source.kind === "drawing") return { ...source, drawPrompt: shuffle(drawingPrompts)[0], seconds: Math.max(12, source.seconds - chapter) };\n    if (source.kind === "memory") {
       const sequence = shuffle(source.memorySequence ?? source.options);
       return { ...source, seconds: Math.max(9, source.seconds - chapter), memorySequence: sequence, options: shuffle(sequence), answer: 0 };
     }
@@ -519,7 +524,7 @@ export default function App() {
     context.beginPath();
     context.moveTo(lastDrawingPointRef.current.x, lastDrawingPointRef.current.y);
     context.lineTo(point.x, point.y);
-    context.strokeStyle = "#f8fafc";
+    context.strokeStyle = "#171717";
     context.lineWidth = 5;
     context.lineCap = "round";
     context.lineJoin = "round";
@@ -637,7 +642,7 @@ export default function App() {
             <div><span>{current.minValue ?? 0}</span><span>{current.maxValue ?? 100}</span></div>
             <button onClick={submitEstimation} disabled={answered}>اعتماد تقديري</button>
           </div> : isDrawing ? <div className="drawing-area">
-            <p className="drawing-word">🎨 ارسم: <strong>{current.title === "ارسمها بسرعة!" ? ["بيت", "قطة", "شمس", "سيارة", "شجرة", "سمكة"][roundChallenges.indexOf(current) % 6] : "شيء من خيالك"}</strong></p>
+            <p className="drawing-word">🎨 ارسم: <strong>{current.drawPrompt ?? "شيء من خيالك"}</strong></p>
             <p className="drawing-hint">ارسم بإصبعك داخل المساحة. ممنوع كتابة الكلمة!</p>
             <canvas ref={drawingCanvasRef} className="drawing-canvas" width={720} height={320} onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={stopDrawing} onPointerCancel={stopDrawing} />
             <div className="drawing-actions"><button onClick={clearDrawing} disabled={answered || drawingStrokes === 0}>مسح وإعادة</button><button onClick={submitDrawing} disabled={answered || drawingStrokes === 0}>خلصت الرسم ✓</button></div>
