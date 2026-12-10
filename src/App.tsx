@@ -15,13 +15,16 @@ export type Challenge = {
   targetNumber?: number;
   minValue?: number;
   maxValue?: number;
+  drawPrompt?: string;
 };
+
+const drawingPrompts = ["ديناصور يشتغل سائق تكسي", "قطة متورطة بسرقة بيتزا", "روبوت واقع بالحب", "ملك نسي تاجه", "سمكة تحلم تطير", "فضائي يطلب شاورما", "دجاجة تهرب من امتحان", "زرافة تلعب كرة سلة", "وحش لطيف يخاف من فأر", "سيارة عندها اكتئاب", "بطريق على شاطئ العقبة", "قرصان يبحث عن ريموت", "تنين يطفئ شمعة", "نملة تحمل ثلاجة", "كلب صار مدير شركة", "قمر يلبس نظارات", "موزة تعمل مقابلة عمل", "أخطبوط يعزف درامز", "صاروخ ضايع بالطريق", "كنبة تطير فوق عمّان"];
 
 const challengeBank: Challenge[] = [
   { category: "إبداع", title: "ارسمها بسرعة!", prompt: "ارسم الشيء المطلوب بدون ما تكتب اسمه أو حروف تدل عليه.", options: [], answer: 0, seconds: 30, note: "النقاط على إكمال الرسم؛ التقييم الفني الحقيقي رح يكون في اللعب الجماعي.", kind: "drawing" },
   { category: "رد فعل", title: "لا ترمش!", prompt: "استنى الإشارة واضغط بأسرع ما يمكن.", options: [], answer: 0, seconds: 15, note: "كل ما كانت استجابتك أسرع، نقاطك أعلى.", kind: "reaction" },
   { category: "ذاكرة", title: "رتّبها من ذاكرتك", prompt: "احفظ الرموز بالترتيب، وبعدها أعد ترتيبها كما ظهرت.", options: ["🍋", "🚀", "🐼", "🎈"], answer: 0, seconds: 20, note: "الذاكرة القوية تلتقط الترتيب، مش الرموز بس.", kind: "memory", memorySequence: ["🍋", "🚀", "🐼", "🎈"] },
-  { category: "سرعة", title: "اضغط بلا توقف!", prompt: "اضغط الزر بأسرع ما تقدر قبل انتهاء الوقت. كل ضغطة بتزيد نقاطك!", options: [], answer: 0, seconds: 10, note: "كل ضغطة صحيحة تحتسب 10 نقاط، بحد أقصى 140.", kind: "tap-count" },
+  { category: "سرعة", title: "اضغط بلا توقف!", prompt: "اضغط الزر بأسرع ما تقدر قبل انتهاء الوقت. كل ضغطة بتزيد نقاطك!", options: [], answer: 0, seconds: 10, note: "كل ضغطة تمنحك 5 نقاط، حتى سقف 100.", kind: "tap-count" },
   { category: "ترتيب", title: "رتّب من الأصغر للأكبر", prompt: "رتّب الكواكب حسب بعدها عن الشمس، من الأقرب إلى الأبعد.", options: ["الأرض", "عطارد", "المريخ", "الزهرة"], answer: 0, seconds: 20, note: "الترتيب: عطارد، الزهرة، الأرض، المريخ.", kind: "sorting", memorySequence: ["عطارد", "الزهرة", "الأرض", "المريخ"] },
   { category: "تقدير", title: "قريب ولا بعيد؟", prompt: "قدّر عدد أيام السنة الكبيسة باستخدام شريط الأرقام.", options: [], answer: 0, seconds: 15, note: "السنة الكبيسة فيها 366 يوماً.", kind: "estimation", targetNumber: 366, minValue: 300, maxValue: 400 },
   { category: "كتابة", title: "جاوب من راسك", prompt: "اكتب ناتج 17 × 6 بدون خيارات وبدون آلة حاسبة.", options: ["102"], answer: 0, seconds: 15, note: "17 × 6 = 102.", kind: "typing" },
@@ -89,10 +92,40 @@ const challengeBank: Challenge[] = [
   { category: "تقدير", title: "كم ثانية؟", prompt: "قدّر عدد الثواني في 3 دقائق ونصف.", options: [], answer: 0, seconds: 14, note: "210 ثوانٍ. كلما اقتربت زادت نقاطك.", kind: "estimation", targetNumber: 210, minValue: 120, maxValue: 300 },
   { category: "تقدير", title: "كم خطوة؟", prompt: "قدّر عدد الأيام في 18 أسبوعاً.", options: [], answer: 0, seconds: 14, note: "18 × 7 = 126 يوماً.", kind: "estimation", targetNumber: 126, minValue: 70, maxValue: 190 },
   { category: "تقدير", title: "وزن خيالي", prompt: "قدّر وزن لتر ماء واحد بالغرام.", options: [], answer: 0, seconds: 14, note: "لتر الماء يزن تقريباً 1000 غرام.", kind: "estimation", targetNumber: 1000, minValue: 500, maxValue: 1500 },
-  { category: "سرعة", title: "إبهام خارق", prompt: "عندك 8 ثوانٍ. اجمع أكبر عدد من الضغطات المتتالية!", options: [], answer: 0, seconds: 8, note: "كل ضغطة تمنحك 10 نقاط حتى سقف 140.", kind: "tap-count" },
-  { category: "سرعة", title: "لا توقف!", prompt: "اضغط بأقصى سرعة لمدة 12 ثانية. لا تضيّع ولا لحظة.", options: [], answer: 0, seconds: 12, note: "كل ضغطة صحيحة تزيد نقاطك، بحد أقصى 140.", kind: "tap-count" },
+  { category: "سرعة", title: "إبهام خارق", prompt: "عندك 8 ثوانٍ. اجمع أكبر عدد من الضغطات المتتالية!", options: [], answer: 0, seconds: 8, note: "كل ضغطة تمنحك 5 نقاط، حتى سقف 100.", kind: "tap-count" },
+  { category: "سرعة", title: "لا توقف!", prompt: "اضغط بأقصى سرعة لمدة 12 ثانية. لا تضيّع ولا لحظة.", options: [], answer: 0, seconds: 12, note: "كل ضغطة تمنحك 5 نقاط، حتى سقف 100.", kind: "tap-count" },
   { category: "رد فعل", title: "فخ الاستعجال", prompt: "لا تضغط إلا عندما تظهر الإشارة الخضراء. ضغطة مبكرة تعني صفراً!", options: [], answer: 0, seconds: 15, note: "الهدوء أولاً، ثم السرعة. أفضل زمن استجابة يكسب أعلى نقاط.", kind: "reaction" },
   { category: "رد فعل", title: "تحدي الأعصاب", prompt: "انتظر الإشارة المفاجئة. لا تخلي الحماس يوقعك بالفخ!", options: [], answer: 0, seconds: 15, note: "لا تضغط قبل ظهور الأخضر.", kind: "reaction" },
+  { category: "ألغاز", title: "لغز المصعد", prompt: "رجل قصير يسكن بالطابق العاشر، ينزل بالمصعد للأرضي، لكنه عند العودة يصعد للسابع ويكمل درجاً إلا إذا كان معه مظلة. لماذا؟", options: ["المصعد يتعطل", "لا يصل لزر العاشر ويستخدم المظلة للضغط", "يحب الرياضة", "الدرج أسرع"], answer: 1, seconds: 25, note: "المظلة تساعده على الوصول إلى زر الطابق العاشر." },
+  { category: "منطق", title: "ثلاث مفاتيح", prompt: "خارج غرفة مغلقة 3 مفاتيح، وداخلها مصباح واحد. تستطيع دخول الغرفة مرة واحدة. كيف تعرف مفتاح المصباح؟", options: ["أشغّل الأول وأدخل", "أشغّل الأول قليلاً ثم أطفئه وأشغّل الثاني", "أشغّل الثلاثة", "مستحيل"], answer: 1, seconds: 22, note: "حرارة المصباح تميز المفتاح الأول، والضوء يميز الثاني." },
+  { category: "ملاحظة", title: "كم حرف؟", prompt: "كم مرة يظهر حرف الميم في الجملة: ماما معها موز ومشمش؟", options: ["4", "5", "6", "7"], answer: 2, seconds: 18, note: "عدد مرات ظهور حرف الميم هو 6." },
+  { category: "رياضيات", title: "نصف ونصف", prompt: "نصف النصف من العدد 200 يساوي؟", options: ["25", "50", "75", "100"], answer: 1, seconds: 12, note: "نصف 200 هو 100 ونصفه 50." },
+  { category: "جغرافيا", title: "دولة بلا بحر", prompt: "أي دولة من هذه الدول لا تملك منفذاً بحرياً؟", options: ["لبنان", "الأردن", "سويسرا", "المغرب"], answer: 2, seconds: 15, note: "سويسرا دولة حبيسة لا تطل على البحر." },
+  { category: "علوم", title: "الصوت والفضاء", prompt: "لماذا لا نسمع الانفجارات في الفضاء مباشرة؟", options: ["لأن الفضاء مظلم", "لعدم وجود وسط ينقل الصوت", "لأن الصوت بطيء", "لأن النجوم بعيدة فقط"], answer: 1, seconds: 16, note: "الصوت يحتاج وسطاً مادياً لينتقل." },
+  { category: "لغة", title: "كلمة معكوسة", prompt: "أي كلمة تبقى كما هي عند قراءتها من اليمين واليسار؟", options: ["باب", "قلم", "كتاب", "شمس"], answer: 0, seconds: 13, note: "باب تُقرأ بالطريقة نفسها من الاتجاهين." },
+  { category: "حيوانات", title: "بصمة غريبة", prompt: "أي حيوان يمتلك بصمات أصابع تشبه بصمات الإنسان؟", options: ["الكوالا", "الأسد", "السلحفاة", "الدلفين"], answer: 0, seconds: 16, note: "بصمات الكوالا متشابهة بشكل لافت مع بصمات البشر." },
+  { category: "تقنية", title: "وضع الطيران", prompt: "ما الهدف الأساسي من وضع الطيران في الهاتف؟", options: ["تسريع الشحن", "إيقاف الاتصالات اللاسلكية الخلوية", "تنظيف الذاكرة", "زيادة سطوع الشاشة"], answer: 1, seconds: 13, note: "وضع الطيران يعطل الاتصالات اللاسلكية التي قد تتداخل مع أنظمة الطائرة." },
+  { category: "ألغاز", title: "شيء يخصك", prompt: "ما الشيء الذي يخصك لكن الناس يستخدمونه أكثر منك؟", options: ["حذاؤك", "اسمك", "هاتفك", "بيتك"], answer: 1, seconds: 14, note: "اسمك يستخدمه الآخرون عند مناداتك." },
+  { category: "رياضة", title: "كرة مستديرة", prompt: "كم لاعباً يبدأ المباراة داخل الملعب من فريق واحد في كرة القدم؟", options: ["9", "10", "11", "12"], answer: 2, seconds: 12, note: "يبدأ كل فريق بـ11 لاعباً." },
+  { category: "علوم", title: "معدن سائل", prompt: "أي معدن يكون سائلاً في درجة حرارة الغرفة العادية؟", options: ["الحديد", "الزئبق", "النحاس", "الألمنيوم"], answer: 1, seconds: 15, note: "الزئبق معدن سائل في الظروف العادية." },
+  { category: "معلومات عامة", title: "لغة الأرقام", prompt: "ما الرقم الذي لا يظهر في الأرقام الرومانية الأساسية؟", options: ["0", "1", "5", "10"], answer: 0, seconds: 14, note: "النظام الروماني التقليدي لا يحتوي على رمز للصفر." },
+  { category: "منطق", title: "سباق السلحفاة", prompt: "حلزون في بئر عمقه 10 أمتار، يصعد 3 أمتار نهاراً وينزلق مترين ليلاً. متى يخرج؟", options: ["5 أيام", "8 أيام", "9 أيام", "10 أيام"], answer: 2, seconds: 20, note: "بعد 8 ليالٍ يكون عند 8 أمتار، ويخرج في اليوم التاسع قبل الانزلاق." },
+  { category: "جغرافيا", title: "أعلى قمة", prompt: "ما أعلى جبل فوق مستوى سطح البحر؟", options: ["K2", "إيفرست", "كليمنجارو", "مون بلان"], answer: 1, seconds: 13, note: "قمة إيفرست هي الأعلى فوق مستوى سطح البحر." },
+  { category: "لغة عربية", title: "مثنى سريع", prompt: "ما مثنى كلمة (قلم)؟", options: ["قلمين", "قلام", "أقلام", "قلمات"], answer: 0, seconds: 12, note: "مثنى قلم: قلمان في الرفع وقلمين في النصب والجر." },
+  { category: "حساب", title: "خصم ذكي", prompt: "سعر غرض 80 ديناراً وعليه خصم 25%. كم يصبح سعره؟", options: ["55", "60", "65", "70"], answer: 1, seconds: 15, note: "ربع 80 يساوي 20، والسعر بعد الخصم 60." },
+  { category: "علوم", title: "كوكب اليوم الطويل", prompt: "أي كوكب يومه أطول من سنته؟", options: ["المريخ", "الزهرة", "المشتري", "نبتون"], answer: 1, seconds: 18, note: "دوران الزهرة حول محوره أبطأ من دورانه حول الشمس." },
+  { category: "ملاحظة", title: "عدّ المربعات", prompt: "كم ضلعاً لمربعين منفصلين؟", options: ["4", "6", "8", "10"], answer: 2, seconds: 10, note: "لكل مربع أربعة أضلاع، والمجموع ثمانية." },
+  { category: "معلومات عامة", title: "أول حاسوب", prompt: "أي وحدة تُستخدم لقياس سعة تخزين البيانات؟", options: ["واط", "بايت", "فولت", "هرتز"], answer: 1, seconds: 12, note: "البايت ومضاعفاته وحدات قياس تخزين البيانات." },
+  { category: "ألغاز", title: "يمشي ويقف", prompt: "ما الشيء الذي له أسنان ولا يعض؟", options: ["المشط", "التمساح", "المنشار", "الذئب"], answer: 0, seconds: 12, note: "المشط له أسنان لكنه لا يعض." },
+  { category: "جغرافيا", title: "بلاد الشمس", prompt: "أي دولة تُعرف بلقب بلاد الشمس المشرقة؟", options: ["الصين", "اليابان", "كوريا", "تايلاند"], answer: 1, seconds: 13, note: "اليابان تُعرف ببلاد الشمس المشرقة." },
+  { category: "علوم", title: "قلب الأرض", prompt: "ما الطبقة الخارجية الصلبة التي نعيش عليها؟", options: ["اللب الداخلي", "اللب الخارجي", "القشرة", "الوشاح السفلي"], answer: 2, seconds: 15, note: "نعيش على القشرة الأرضية." },
+  { category: "حيوانات", title: "نوم غريب", prompt: "أي حيوان يستطيع النوم واقفاً؟", options: ["الحصان", "الأرنب", "البطريق فقط", "الأخطبوط"], answer: 0, seconds: 13, note: "الخيول تستطيع الراحة والنوم واقفة." },
+  { category: "تقنية", title: "امتداد الصور", prompt: "أي امتداد شائع لملفات الصور يدعم الشفافية؟", options: [".mp3", ".png", ".txt", ".zip"], answer: 1, seconds: 12, note: "PNG يدعم قناة ألفا للشفافية." },
+  { category: "منطق", title: "عمر الأب", prompt: "أب عمره 40 سنة وابنه 10 سنوات. بعد كم سنة يصبح عمر الأب ضعف عمر الابن؟", options: ["10", "15", "20", "25"], answer: 2, seconds: 18, note: "بعد 20 سنة: الأب 60 والابن 30." },
+  { category: "رياضيات", title: "ثلاثة أرقام", prompt: "ما العدد التالي في النمط: 2، 4، 8، 16، ؟", options: ["18", "24", "30", "32"], answer: 3, seconds: 12, note: "كل عدد يساوي ضعف السابق." },
+  { category: "معلومات عامة", title: "مادة شفافة", prompt: "أي مادة طبيعية تُستخدم في صناعة الزجاج؟", options: ["الرمل الغني بالسيليكا", "الملح", "الفحم", "القطن"], answer: 0, seconds: 14, note: "السيليكا الموجودة في الرمل هي المادة الأساسية في معظم أنواع الزجاج." },
+  { category: "لغة", title: "جمع غير متوقع", prompt: "ما جمع كلمة (امرأة)؟", options: ["امرأتان", "نساء", "أمورات", "امرؤون"], answer: 1, seconds: 12, note: "من جموع امرأة: نساء." },
+  { category: "علوم", title: "طاقة الشمس", prompt: "ما مصدر الطاقة الأساسي للشمس؟", options: ["احتراق الفحم", "الاندماج النووي", "البطاريات", "الاحتكاك"], answer: 1, seconds: 16, note: "تنتج الشمس الطاقة من اندماج نوى الهيدروجين." },
 ];
 
 export type TwistRule = { id: string; title: string; description: string; type: "double" | "ban-first" | "no-timer" };
@@ -131,8 +164,18 @@ function loadApprovedChallenges(): Challenge[] {
 
 function createRound(count = 10): Challenge[] {
   const custom = loadApprovedChallenges();
-  const unique = [...challengeBank, ...custom].filter((item, index, items) => item.kind !== "drawing" && items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
-  const pool = shuffle(unique);
+  const unique = [...challengeBank, ...custom].filter((item, index, items) => items.findIndex((candidate) => candidate.title === item.title && candidate.prompt === item.prompt) === index);
+  let recentTitles: string[] = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("twist-recent-challenges") || "[]");
+    if (Array.isArray(saved)) recentTitles = saved.filter((value): value is string => typeof value === "string");
+  } catch { /* storage may be unavailable */ }
+  const unseen = unique.filter((item) => !recentTitles.includes(item.title));
+  const available = unseen.length >= count ? unseen : unique;
+  // The match should feel like a party-game sampler, not a quiz with occasional gimmicks.
+  const mechanics = shuffle(available.filter((item) => Boolean(item.kind)));
+  const brainBreaks = shuffle(available.filter((item) => !item.kind)).slice(0, Math.max(2, Math.floor(count * 0.3)));
+  const pool = shuffle([...mechanics, ...brainBreaks]);
   const picked: Challenge[] = [];
   // Guarantee several non-quiz mechanics in every round instead of relying on pure luck.
   const mechanicKinds = shuffle([...new Set(pool.map((item) => item.kind).filter((kind): kind is NonNullable<Challenge["kind"]> => Boolean(kind)))]);
@@ -149,12 +192,14 @@ function createRound(count = 10): Challenge[] {
     if (index === -1) index = pool.findIndex((item) => item.category !== previousCategory);
     if (index === -1) index = 0;
     const chosen = pool.splice(index, 1)[0];
-    if (chosen.kind === "memory") {
+    if (chosen.kind === "drawing") {
+      picked.push({ ...chosen, drawPrompt: shuffle(drawingPrompts)[0] });
+    } else if (chosen.kind === "memory") {
       const sequence = shuffle(chosen.memorySequence ?? chosen.options);
       picked.push({ ...chosen, memorySequence: sequence, options: shuffle(sequence), answer: 0 });
     } else if (chosen.kind === "sorting") {
       picked.push({ ...chosen, options: shuffle(chosen.options), answer: 0 });
-    } else if (chosen.kind === "drawing" || chosen.kind === "tap-count" || chosen.kind === "estimation") {
+    } else if (chosen.kind === "tap-count" || chosen.kind === "estimation") {
       picked.push({ ...chosen, options: [], answer: 0 });
     } else {
       const options = shuffle(chosen.options);
@@ -174,10 +219,11 @@ const campaignChapters = [
 ];
 
 function createCampaignRound(count = 10, chapter = 0): Challenge[] {
-  const pool = shuffle(challengeBank.filter((item) => Boolean(item.kind) && item.kind !== "drawing"));
+  const pool = shuffle(challengeBank.filter((item) => Boolean(item.kind)));
   if (!pool.length) return createRound(count);
   return Array.from({ length: count }, (_, index) => {
     const source = pool[index % pool.length];
+    if (source.kind === "drawing") return { ...source, drawPrompt: shuffle(drawingPrompts)[0], seconds: Math.max(12, source.seconds - chapter) };
     if (source.kind === "memory") {
       const sequence = shuffle(source.memorySequence ?? source.options);
       return { ...source, seconds: Math.max(9, source.seconds - chapter), memorySequence: sequence, options: shuffle(sequence), answer: 0 };
@@ -229,7 +275,7 @@ export default function App() {
 
   const current = roundChallenges[round];
   const total = results.reduce((sum, item) => sum + item.points, 0);
-  const maxPossible = roundChallenges.reduce((sum, _challenge, index) => sum + (index === twistRound && twistRule?.type === "double" ? 280 : index === twistRound && twistRule?.type === "no-timer" ? 100 : 140), 0);
+  const maxPossible = roundChallenges.reduce((sum, _challenge, index) => sum + (index === twistRound && twistRule?.type === "double" ? 200 : 100), 0);
   const answered = selected !== null;
   const isReaction = current?.kind === "reaction";
   const isMemory = current?.kind === "memory";
@@ -261,7 +307,7 @@ export default function App() {
   useEffect(() => {
     if (screen !== "game" || remaining !== 0 || answered || isUntimed || isReaction) return;
     if (isTapCount) {
-      const points = Math.min(140, tapCount * 10);
+      const points = applyTwistPoints(Math.min(100, tapCount * 5));
       setResults((items) => [...items, { correct: tapCount > 0, points, choice: tapCount, challenge: current, detail: `عدد ضغطاتك: ${tapCount} · حصلت على ${points} نقطة.` }]);
       setSelected(tapCount > 0 ? tapCount : -1);
       return;
@@ -335,7 +381,7 @@ export default function App() {
   function makeRoomRound(count = 10): RoomStartPayload {
     const nextChallenges = createRound(count);
     const nextRule = twistRules[Math.floor(Math.random() * twistRules.length)];
-    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && !challenge.kind && (nextRule.type !== "ban-first" || challenge.answer !== 0));
+    const eligibleRounds = nextChallenges.map((challenge, index) => ({ challenge, index })).filter(({ challenge, index }) => index > 0 && index < nextChallenges.length - 1 && (nextRule.type !== "ban-first" || (!challenge.kind && challenge.answer !== 0)) && (nextRule.type !== "no-timer" || challenge.kind !== "reaction"));
     const selectedTwist = eligibleRounds[Math.floor(Math.random() * eligibleRounds.length)];
     return { challenges: nextChallenges, twistRule: nextRule, twistRound: selectedTwist?.index ?? 4 };
   }
@@ -349,6 +395,11 @@ export default function App() {
     setRoomMode(mode === "room");
     setCampaignMode(mode === "campaign");
     const nextChallenges = generated.challenges;
+    try {
+      const previous = JSON.parse(localStorage.getItem("twist-recent-challenges") || "[]");
+      const history = Array.isArray(previous) ? previous.filter((value): value is string => typeof value === "string") : [];
+      localStorage.setItem("twist-recent-challenges", JSON.stringify([...history, ...nextChallenges.map((item) => item.title)].slice(-35)));
+    } catch { /* storage may be unavailable */ }
     setRoundChallenges(nextChallenges);
     setRound(0);
     setResults([]);
@@ -368,12 +419,16 @@ export default function App() {
     setScreen("game");
   }
 
+  function applyTwistPoints(points: number) {
+    return isTwistChallenge && twistRule?.type === "double" ? points * 2 : points;
+  }
+
   function chooseOption(index: number) {
     if (isReaction || isTyping || isSorting || isEstimation || isTapCount || answered || remaining === 0 || (firstOptionLocked && index === 0)) return;
     const correct = index === current.answer;
     const timeBonus = correct && !isUntimed ? Math.round((remaining / current.seconds) * 40) : 0;
     const basePoints = correct ? 100 + timeBonus : 0;
-    const points = correct && isTwistChallenge && twistRule?.type === "double" ? basePoints * 2 : basePoints;
+    const points = applyTwistPoints(basePoints);
     setResults((items) => [...items, { correct, points, choice: index, challenge: current }]);
     setSelected(index);
   }
@@ -386,7 +441,7 @@ export default function App() {
       return;
     }
     const elapsed = Math.max(0, Math.round(performance.now() - reactionStartedAt));
-    const points = elapsed <= 200 ? 140 : elapsed <= 300 ? 120 : elapsed <= 400 ? 100 : elapsed <= 550 ? 80 : elapsed <= 750 ? 60 : 40;
+    const points = applyTwistPoints(elapsed <= 200 ? 100 : elapsed <= 300 ? 90 : elapsed <= 400 ? 80 : elapsed <= 550 ? 70 : elapsed <= 750 ? 60 : 40);
     setResults((items) => [...items, { correct: true, points, choice: 0, challenge: current, detail: `زمن استجابتك: ${elapsed} ملّي ثانية.` }]);
     setSelected(0);
   }
@@ -400,7 +455,7 @@ export default function App() {
     const sequence = current.memorySequence ?? [];
     if (!isMemory || answered || memoryVisible || memoryOrder.length !== sequence.length) return;
     const correctPositions = memoryOrder.reduce((count, symbol, index) => count + (symbol === sequence[index] ? 1 : 0), 0);
-    const points = Math.round((correctPositions / sequence.length) * 140);
+    const points = applyTwistPoints(Math.round((correctPositions / sequence.length) * 100));
     const detail = `ترتيبك: ${memoryOrder.join(" ")} · الترتيب الصحيح: ${sequence.join(" ")} · ${correctPositions} من ${sequence.length} بمكانها الصحيح.`;
     setResults((items) => [...items, { correct: correctPositions === sequence.length, points, choice: 0, challenge: current, detail }]);
     setSelected(0);
@@ -412,7 +467,7 @@ export default function App() {
     const actual = typedAnswer.trim().toLocaleLowerCase();
     const correct = actual === expected;
     const timeBonus = correct && !isUntimed ? Math.round((remaining / current.seconds) * 40) : 0;
-    const points = correct ? 100 + timeBonus : 0;
+    const points = applyTwistPoints(correct ? 70 + timeBonus : 0);
     setResults((items) => [...items, { correct, points, choice: correct ? 0 : -1, challenge: current, detail: `إجابتك: ${typedAnswer.trim() || "بدون إجابة"} · الصحيح: ${current.options[0]}.` }]);
     setSelected(correct ? 0 : -1);
   }
@@ -426,7 +481,7 @@ export default function App() {
     if (!isSorting || answered || memoryOrder.length !== (current.memorySequence?.length ?? 4)) return;
     const sequence = current.memorySequence ?? [];
     const correctPositions = memoryOrder.reduce((count, item, index) => count + (item === sequence[index] ? 1 : 0), 0);
-    const points = Math.round((correctPositions / sequence.length) * 140);
+    const points = applyTwistPoints(Math.round((correctPositions / sequence.length) * 100));
     const correct = correctPositions === sequence.length;
     setResults((items) => [...items, { correct, points, choice: 0, challenge: current, detail: `ترتيبك: ${memoryOrder.join(" ← ")} · الترتيب الصحيح: ${sequence.join(" ← ")} · ${correctPositions} من ${sequence.length} بمكانها.` }]);
     setSelected(0);
@@ -436,7 +491,8 @@ export default function App() {
     if (!isEstimation || answered || remaining === 0) return;
     const target = current.targetNumber ?? 0;
     const difference = Math.abs(estimateValue - target);
-    const points = Math.max(0, 140 - difference * 4);
+    const range = Math.max(1, (current.maxValue ?? 100) - (current.minValue ?? 0));
+    const points = applyTwistPoints(Math.max(0, Math.round(100 * (1 - difference / range))));
     const correct = difference <= 2;
     setResults((items) => [...items, { correct, points, choice: estimateValue, challenge: current, detail: `تقديرك: ${estimateValue} · الرقم الصحيح: ${target} · الفرق: ${difference}.` }]);
     setSelected(estimateValue);
@@ -469,7 +525,7 @@ export default function App() {
     context.beginPath();
     context.moveTo(lastDrawingPointRef.current.x, lastDrawingPointRef.current.y);
     context.lineTo(point.x, point.y);
-    context.strokeStyle = "#f8fafc";
+    context.strokeStyle = "#171717";
     context.lineWidth = 5;
     context.lineCap = "round";
     context.lineJoin = "round";
@@ -492,7 +548,7 @@ export default function App() {
   function submitDrawing() {
     if (!isDrawing || answered || drawingStrokes === 0) return;
     const timeBonus = Math.round((remaining / current.seconds) * 40);
-    const points = 100 + timeBonus;
+    const points = applyTwistPoints(70 + timeBonus);
     setResults((items) => [...items, { correct: true, points, choice: 0, challenge: current, detail: `أكملت الرسم خلال الجولة. ${drawingStrokes} حركة رسم · ${points} نقطة.` }]);
     setSelected(0);
   }
@@ -521,29 +577,23 @@ export default function App() {
       </header>
 
       {screen === "home" && <section className="hero">
-        <div className="eyebrow"><span className="pulse" /> مستعد لشيء غير متوقع؟</div>
-        <h1>كل جولة<br /><span>مفاجأة!</span></h1>
-        <p className="subtitle">اختبر ذكاءك، سرعتك، وذاكرتك…<br />ولا تتوقع التحدي القادم.</p>
-        <div className="play-panel">
-          <label htmlFor="nickname">شو بنناديك؟</label>
-          <input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="اكتب اسمك المستعار" maxLength={18} />
-          <label className="match-length-label">اختار طول المباراة</label>
-          <div className="match-lengths" role="group" aria-label="طول المباراة">
-            <button type="button" className={matchLength === 5 ? "active" : ""} onClick={() => setMatchLength(5)}><strong>سريعة</strong><small>5 تحديات</small></button>
-            <button type="button" className={matchLength === 10 ? "active" : ""} onClick={() => setMatchLength(10)}><strong>عادية</strong><small>10 تحديات</small></button>
-            <button type="button" className={matchLength === 15 ? "active" : ""} onClick={() => setMatchLength(15)}><strong>طويلة</strong><small>15 تحدياً</small></button>
-          </div>
-          <button onClick={() => startGame()}>مباراة سريعة <span>←</span></button>
-          <button className="home-campaign-button" onClick={() => setScreen("campaign")}>ابدأ رحلة TWIST 🗺️</button>
-          <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}>العب مع أصحابك 👥</button>
-          <button className="home-studio-button" onClick={() => setScreen("studio")}>صمّم تحديك ✍️</button>
-          <div className="panel-foot">🎯 {matchLength} تحديات · ⚡ وقت محدود · 🏆 اجمع أعلى النقاط</div>
-          {highScore > 0 && <p className="best-score">أفضل نتيجة إلك: <strong>{highScore}</strong> نقطة</p>}
-        </div>
-        <div className="challenge-types"><span>🧠 ذاكرة</span><span>⚡ رد فعل</span><span>🎨 رسم</span><span>✍️ كتابة</span><span>🔀 ترتيب</span><span>🎯 تقدير</span><span>👆 نقر سريع</span><span>🧩 ألغاز ومعلومات</span></div>
-        <div className="how-to-play"><h3>كيف بتلعب؟</h3><p>اختار مباراة سريعة أو عادية أو طويلة؛ التحديات بتتبدل بين مهارات مختلفة، ومعظمها بين 10 و30 ثانية.</p><p>الإجابة الصحيحة بتعطيك 100 نقطة، ومعها مكافأة وقت تصل إلى 40 نقطة.</p><p>انتبه لقرارات TWIST المفاجئة، ونافس أصحابك بالغرف الخاصة.</p></div>
+        <div className="home-topline"><span className="live-dot" /> اللعبة اللي ما بتعرف شو رح تعمل فيك</div>
+        <div className="hero-copy"><p className="hero-overline">مش اختبار. مش أسئلة محفوظة. مش لعب ممل.</p><h1>اقلب<br/><span>التوقعات.</span></h1><p className="subtitle">كل جولة بتقلب شكلها. ارسم، خبّص، ركّز، اكذب، خمن، ونافس. ما في طريقة واحدة تفوز فيها.</p></div>
+        <div className="play-panel"><div className="panel-heading"><span>01 / جهّز حالك</span><b>دخول سريع</b></div>
+          <label htmlFor="nickname">اسمك في ساحة اللعب</label><input id="nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="شو بنناديك؟" maxLength={18} />
+          <label className="match-length-label">قديش بدك تتحمّل؟</label><div className="match-lengths" role="group" aria-label="طول المباراة">
+            <button type="button" className={matchLength === 5 ? "active" : ""} onClick={() => setMatchLength(5)}><strong>جرعة</strong><small>5 قلبات</small></button>
+            <button type="button" className={matchLength === 10 ? "active" : ""} onClick={() => setMatchLength(10)}><strong>جلسة</strong><small>10 قلبات</small></button>
+            <button type="button" className={matchLength === 15 ? "active" : ""} onClick={() => setMatchLength(15)}><strong>ماراثون</strong><small>15 قلبة</small></button></div>
+          <button className="home-main-cta" onClick={() => startGame()}>فجّر أول جولة <span>↗</span></button><div className="panel-foot">ما في تدريب طويل. ادخل والعب وتعلّم بالطريقة الصعبة.</div>
+          {highScore > 0 && <p className="best-score">رقمك القياسي <strong>{highScore}</strong> نقطة. لسه قابل للكسر.</p>}</div>
+        <div className="home-side-quests">
+          <button className="home-campaign-button" onClick={() => setScreen("campaign")}><span>02</span><strong>المهمات</strong><small>افتح مراحل وواجهات أصعب</small><b>↗</b></button>
+          <button className="home-room-button" onClick={() => { setRoomPlayers([]); setScreen("rooms"); }}><span>03</span><strong>مع الشلّة</strong><small>غرف خاصة وفوضى جماعية</small><b>↗</b></button>
+          <button className="home-studio-button" onClick={() => setScreen("studio")}><span>04</span><strong>اخترع مصيبة</strong><small>اصنع تحديك بنفسك</small><b>↗</b></button></div>
+        <div className="challenge-types"><span>🎨 ارسم</span><span>🧠 تذكّر</span><span>⚡ تفاعل</span><span>🫨 ارتجل</span><span>🔀 رتّب</span><span>🎯 خمّن</span><span>👆 اكبس</span><span>🧩 فكّر</span></div>
+        <div className="how-to-play"><b>قانون TWIST الوحيد</b><p>إذا حسّيت إنك فهمت اللعبة… غالباً التحدي الجاي رح يثبت العكس.</p></div>
       </section>}
-
       {screen === "campaign" && <section className="campaign-screen">
         <div className="campaign-hero">
           <span className="campaign-kicker">TWIST ORIGINAL CAMPAIGN</span>
@@ -593,7 +643,7 @@ export default function App() {
             <div><span>{current.minValue ?? 0}</span><span>{current.maxValue ?? 100}</span></div>
             <button onClick={submitEstimation} disabled={answered}>اعتماد تقديري</button>
           </div> : isDrawing ? <div className="drawing-area">
-            <p className="drawing-word">🎨 ارسم: <strong>{current.title === "ارسمها بسرعة!" ? ["بيت", "قطة", "شمس", "سيارة", "شجرة", "سمكة"][roundChallenges.indexOf(current) % 6] : "شيء من خيالك"}</strong></p>
+            <p className="drawing-word">🎨 ارسم: <strong>{current.drawPrompt ?? "شيء من خيالك"}</strong></p>
             <p className="drawing-hint">ارسم بإصبعك داخل المساحة. ممنوع كتابة الكلمة!</p>
             <canvas ref={drawingCanvasRef} className="drawing-canvas" width={720} height={320} onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={stopDrawing} onPointerCancel={stopDrawing} />
             <div className="drawing-actions"><button onClick={clearDrawing} disabled={answered || drawingStrokes === 0}>مسح وإعادة</button><button onClick={submitDrawing} disabled={answered || drawingStrokes === 0}>خلصت الرسم ✓</button></div>
@@ -623,7 +673,7 @@ export default function App() {
             })}
           </div>}
           {answered && <div className={results[results.length - 1]?.correct || results[results.length - 1]?.points > 0 ? "feedback good" : "feedback"}>
-            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} من 140 نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : isTyping ? (results[results.length - 1]?.correct ? `إجابة صحيحة! +${results[results.length - 1]?.points ?? 0} نقطة` : "الإجابة مش صحيحة") : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
+            <strong>{isMemory || isSorting || isEstimation || isTapCount ? `نتيجتك ${results[results.length - 1]?.points ?? 0} نقطة` : isReaction ? (selected === -1 ? "استعجلت! ❌" : `ممتاز! +${results[results.length - 1]?.points ?? 0} نقطة`) : isTyping ? (results[results.length - 1]?.correct ? `إجابة صحيحة! +${results[results.length - 1]?.points ?? 0} نقطة` : "الإجابة مش صحيحة") : selected === current.answer ? "إجابة صحيحة! +" + (results[results.length - 1]?.points ?? 0) + " نقطة" : selected === -1 ? "خلص الوقت!" : "مش هالمرة!"}</strong>
             <span>{isMemory || isReaction || isDrawing || isSorting || isEstimation || isTapCount || isTyping ? (results[results.length - 1]?.detail ?? current.note) : current.note}</span>
           </div>}
         </article>
@@ -633,7 +683,7 @@ export default function App() {
       {screen === "results" && <section className="results-wrap">
         <div className="eyebrow"><span className="pulse" /> خلصت الجولة!</div>
         <h1 className="result-title">{campaignMode ? <>اجتزت<br /><span>المرحلة!</span></> : <>أحسنت<br /><span>{nickname.trim() || "يا بطل"}!</span></>}</h1>
-        <div className="score-card"><span>نتيجتك النهائية</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
+        <div className="score-card"><span>رصيدك من المهارة</span><strong>{total}</strong><small>من {maxPossible} نقطة</small></div>
         <div className="result-stats"><div><strong>{results.filter((item) => item.correct).length}</strong><span>إجابات صحيحة</span></div><div><strong>{results.filter((item) => !item.correct).length}</strong><span>أخطاء / وقت</span></div><div><strong>{Math.max(highScore, total)}</strong><span>أفضل نتيجة</span></div></div>
         {campaignMode && <div className={`campaign-win-note ${total >= 500 ? "passed" : "retry"}`}><strong>{total >= 500 ? `🏅 ${campaignChapters[campaignChapter]?.title} اكتملت!` : "لسه ما اجتزت المرحلة"}</strong><span>{total >= 500 ? (campaignChapter < 4 ? `فتحت المرحلة التالية: ${campaignChapters[campaignChapter + 1].title}` : "أنهيت الرحلة كاملة. صرت من أساطير TWIST!") : "اجمع 500 نقطة على الأقل حتى تفتح المنطقة التالية. جرّب مرة ثانية!"}</span><small>{total >= 1200 ? "⭐⭐⭐ أداء أسطوري" : total >= 900 ? "⭐⭐ أداء ممتاز" : total >= 500 ? "⭐ اجتزت المرحلة" : "الهدف: 500 نقطة"}</small></div>}
         {roomPlayers.length > 1 && <div className="room-results"><h3>🏆 ترتيب الغرفة</h3>{[...roomPlayers].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((player, index) => <div className="room-result-row" key={player.id}><strong>{index + 1}. {player.name}</strong><span>{player.finished ? `${player.score ?? 0} نقطة` : "لم ينهِ الجولة بعد"}</span></div>)}</div>}
